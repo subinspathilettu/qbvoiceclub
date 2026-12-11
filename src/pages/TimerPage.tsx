@@ -141,7 +141,7 @@ export function TimerPage() {
             type="button"
             onClick={handleSave}
             disabled={!canSave}
-            className={`${BTN} min-h-[48px] ${canSave ? `bg-secondary text-on-secondary ${BTN_ACTIVE}` : BTN_DISABLED}`}
+            className={`${BTN} mt-gutter-sm min-h-[48px] ${canSave ? `bg-secondary text-on-secondary ${BTN_ACTIVE}` : BTN_DISABLED}`}
           >
             <Icon name="bookmark" />
             Save to Recorded Times

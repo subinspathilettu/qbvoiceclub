@@ -68,6 +68,8 @@ npm run build
 npm run preview
 ```
 
+**Versioning:** bump the patch version in every commit with `npm version patch --no-git-tag-version` and stage `package.json` + `package-lock.json` in that same commit (1.0.0 → 1.0.1 → …). The Settings sheet shows this version.
+
 ## Out of scope for phase 1
 
 Don't build configurable speech types, under/over-time flags, login, sync or export. Leave extension points, but no speculative code.
