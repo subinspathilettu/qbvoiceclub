@@ -1,50 +1,47 @@
-import type { RecorderStatus } from '../hooks/RecorderContext';
+import type { MicPermission, RecorderStatus } from '../hooks/RecorderContext';
 import { Icon } from './Icon';
 
 type RecordButtonProps = {
   status: RecorderStatus;
+  mic: MicPermission;
   /** Locked while the timer runs so audio and time stay aligned. */
   disabled: boolean;
   onClick: () => void;
   className?: string;
 };
 
-const LABEL: Record<RecorderStatus, string> = {
-  off: 'Record',
-  arming: 'Wait…',
-  armed: 'Armed',
-  recording: 'Live',
-  paused: 'Paused',
+const NAME: Record<RecorderStatus, string> = {
+  off: 'Record audio',
+  arming: 'Record audio, connecting microphone',
+  armed: 'Record audio, on',
+  recording: 'Record audio, recording',
+  paused: 'Record audio, paused',
 };
 
-const STYLE: Record<RecorderStatus, string> = {
-  off: 'text-on-surface-variant',
-  arming: 'text-on-surface-variant',
-  armed: 'bg-signal-red-container text-on-signal-red-container',
-  recording: 'bg-signal-red-container text-on-signal-red-container',
-  paused: 'bg-signal-red-container text-on-signal-red-container',
-};
-
-/** Mic toggle for the left-center slot of the timer dial (mirrors the color card button). */
-export function RecordButton({ status, disabled, onClick, className = '' }: RecordButtonProps) {
+/**
+ * Icon-only mic toggle for the left-center slot of the timer dial (mirrors the color card button).
+ * Grey mic = off, red mic = on (pulsing dot while recording), crossed mic = no microphone access.
+ * The REC tag beside the status badge gives the text cue while recording.
+ */
+export function RecordButton({ status, mic, disabled, onClick, className = '' }: RecordButtonProps) {
+  const blocked = mic === 'denied' || mic === 'unsupported';
   const on = status !== 'off';
+  const icon = blocked ? 'micOff' : on ? 'mic' : 'micOutline';
+  const color = blocked ? 'text-on-surface-variant/70' : on ? 'text-signal-red' : 'text-on-surface-variant';
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
       aria-pressed={on}
-      aria-label="Record audio"
-      className={`inline-flex flex-col items-center justify-center gap-0.5 w-12 h-14 rounded transition-[color,background-color,transform] duration-state-change ease-state-change active:scale-95 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${STYLE[status]} ${className}`}
+      aria-label={blocked ? 'Record audio, microphone not available' : NAME[status]}
+      className={`inline-flex items-center justify-center w-12 h-14 rounded transition-[color,transform] duration-state-change ease-state-change active:scale-95 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${color} ${className}`}
     >
-      <span className="relative">
-        <Icon name={on ? 'mic' : 'micOutline'} className="w-6 h-6" />
+      <span className={`relative ${status === 'arming' ? 'animate-pulse' : ''}`}>
+        <Icon name={icon} className="w-8 h-8" />
         {status === 'recording' && (
-          <span aria-hidden="true" className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-signal-red animate-pulse" />
+          <span aria-hidden="true" className="absolute top-0 -right-0.5 w-2.5 h-2.5 rounded-full bg-signal-red ring-2 ring-surface-lowest animate-pulse" />
         )}
-      </span>
-      <span aria-hidden="true" className="text-label-sm leading-none">
-        {LABEL[status]}
       </span>
     </button>
   );

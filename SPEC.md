@@ -79,13 +79,14 @@ Reset keeps the speaker name and speech type. No confirmation is asked (per desi
 
 ### 3.3 Voice recording
 
-- **Off by default** on every load. The mic button at the left-center of the timer card arms recording; the first tap asks for microphone permission. Tap again to disarm (releases the mic). Locked while the timer runs.
-- Button label shows its state: `Record` (off) / `Armed` / `Live` (recording) / `Paused`. While recording, a red **● REC** tag sits beside the status badge.
+- **Microphone permission is requested when the site loads.** The stream is released immediately; recording stays **off by default** on every load.
+- The mic button at the left-center of the timer card arms recording; tap again to disarm (releases the mic). Locked while the timer runs.
+- The button is **icon only**: grey outline mic = off; **red mic** = on (a pulsing red dot while recording); **crossed-out mic** = no microphone access (permission denied, HTTPS missing or unsupported browser). Tapping the crossed mic explains why and retries. Its accessible name carries the state ("Record audio, on", "Record audio, microphone not available"). While recording, a red **● REC** text tag sits beside the status badge.
 - When armed, recording follows the timer: Start → record, Stop → pause, Resume → resume, **Save** → the clip is saved with the result ("Saved 05:12 with recording for …"), **Reset** / mode switch → discarded. It stays armed for the next speaker.
 - **Live voice graph** (timer card, between dial and pills, only while armed): the last 20 s as loudness bars with a pitch line (log scale, 75–400 Hz).
 - **Recorded Times:** rows with a recording get a "Play recording · mm:ss" bar with the variation label. Expanding it shows the full voice graph (playhead follows playback; tap to seek), a text summary ("Pitch range 6.0 semitones (Some variation) · 3 pauses · average level −22 dB"), audio controls and **Share** (system share sheet with the file, or a download where sharing files isn't supported).
 - **Summary:** pitch range = 10th–90th percentile of voiced samples in semitones: < 4 *Monotone*, 4–8 *Some variation*, ≥ 8 *Varied*; needs ≥ 1 s of voiced speech. A pause is silence ≥ 1.5 s between speech. All thresholds live in `src/config/voice.ts`.
-- Mic access needs **HTTPS or localhost**; elsewhere the button explains why. Denied permission leaves it off with a message. A reload mid-speech loses the in-progress recording ("Recording stopped: the page was reloaded."); the timer itself continues.
+- Mic access needs **HTTPS or localhost**; elsewhere the button is crossed out and explains why. A reload mid-speech loses the in-progress recording ("Recording stopped: the page was reloaded."); the timer itself continues.
 - Deleting a result (or Clear all) deletes its audio.
 
 ## 4. Data & persistence

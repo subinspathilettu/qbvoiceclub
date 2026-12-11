@@ -8,9 +8,12 @@ import type { FinishedRecording } from './ResultsContext';
 import { useTimer } from './TimerContext';
 
 export type RecorderStatus = 'off' | 'arming' | 'armed' | 'recording' | 'paused';
+/** Microphone access, asked for once when the app loads. */
+export type MicPermission = 'pending' | 'granted' | 'denied' | 'unsupported';
 
 type RecorderApi = {
   status: RecorderStatus;
+  mic: MicPermission;
   /** Why recording is unavailable or stopped; null when all is well. */
   message: string | null;
   /** Grows while recording; empty otherwise. */
@@ -25,6 +28,7 @@ const RecorderContext = createContext<RecorderApi | null>(null);
 
 const isTrue = (v: unknown): v is boolean => v === true;
 const RELOAD_MESSAGE = 'Recording stopped: the page was reloaded.';
+const DENIED_MESSAGE = 'Microphone is blocked. Allow it in your browser’s site settings.';
 
 function unsupportedReason(): string | null {
   if (typeof window === 'undefined') return 'Recording isn’t supported here.';
@@ -40,6 +44,7 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
   const status = state.status;
 
   const [recStatus, setRecStatus] = useState<RecorderStatus>('off');
+  const [mic, setMic] = useState<MicPermission>(() => (unsupportedReason() ? 'unsupported' : 'pending'));
   const [message, setMessage] = useState<string | null>(null);
   const [liveProfile, setLiveProfile] = useState<VoiceProfile>(() => emptyProfile());
 
@@ -58,6 +63,39 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
       if (status !== 'idle') setMessage(RELOAD_MESSAGE);
     }
     // Mount only: `status` here is the state restored from storage.
+  }, []);
+
+  // Ask for the microphone as soon as the app loads, then release it straight away:
+  // recording stays off until the record button is tapped, but that tap won't prompt.
+  useEffect(() => {
+    if (unsupportedReason()) return;
+    let cancelled = false;
+    navigator.mediaDevices
+      .getUserMedia({ audio: true })
+      .then((stream) => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (!cancelled) setMic('granted');
+      })
+      .catch(() => {
+        if (!cancelled) setMic('denied');
+      });
+    // Follow later changes made in the browser's site settings, where supported.
+    let perm: PermissionStatus | null = null;
+    const onChange = () => {
+      if (perm?.state === 'granted') setMic('granted');
+      else if (perm?.state === 'denied') setMic('denied');
+    };
+    navigator.permissions
+      ?.query({ name: 'microphone' as PermissionName })
+      .then((p) => {
+        perm = p;
+        p.addEventListener('change', onChange);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      perm?.removeEventListener('change', onChange);
+    };
   }, []);
 
   const stopSampling = useCallback(() => {
@@ -134,11 +172,13 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
           sourceRef.current = source;
           analyserRef.current = analyser;
         }
+        setMic('granted');
         setRecStatus('armed');
       })
       .catch(() => {
+        setMic('denied');
         setRecStatus('off');
-        setMessage('Microphone permission was denied.');
+        setMessage(DENIED_MESSAGE);
       });
   }, [recStatus, releaseMic]);
 
@@ -213,8 +253,8 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
   );
 
   const api = useMemo(
-    () => ({ status: recStatus, message, liveProfile, toggle, finish }),
-    [recStatus, message, liveProfile, toggle, finish],
+    () => ({ status: recStatus, mic, message, liveProfile, toggle, finish }),
+    [recStatus, mic, message, liveProfile, toggle, finish],
   );
 
   return <RecorderContext.Provider value={api}>{children}</RecorderContext.Provider>;

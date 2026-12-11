@@ -203,7 +203,7 @@ describe('App', () => {
     });
     afterEach(() => vi.unstubAllGlobals());
 
-    const recordBtn = () => btn('Record audio');
+    const recordBtn = () => btn(/^record audio/i);
 
     async function arm() {
       await act(async () => {
@@ -213,10 +213,16 @@ describe('App', () => {
     }
 
     it('starts off, follows Start/Stop/Resume and attaches the clip on Save', async () => {
-      render(<App />);
-      expect(recordBtn()).toHaveAttribute('aria-pressed', 'false');
-      await arm();
+      await act(async () => {
+        render(<App />);
+      });
+      // Permission is asked on load, but recording stays off.
       expect(getUserMedia).toHaveBeenCalledTimes(1);
+      expect(recordBtn()).toHaveAttribute('aria-pressed', 'false');
+      expect(recordBtn()).toHaveAccessibleName('Record audio');
+      await arm();
+      expect(getUserMedia).toHaveBeenCalledTimes(2);
+      expect(recordBtn()).toHaveAccessibleName('Record audio, on');
 
       fireEvent.click(btn(/start/i));
       expect(recordBtn()).toBeDisabled();
@@ -251,19 +257,24 @@ describe('App', () => {
       expect(calls.at(-1)).toBe('start');
     });
 
-    it('stays off with a message when the mic is denied', async () => {
+    it('shows a crossed mic when permission is denied on load', async () => {
       getUserMedia.mockRejectedValue(new Error('denied'));
-      render(<App />);
+      await act(async () => {
+        render(<App />);
+      });
+      expect(recordBtn()).toHaveAccessibleName('Record audio, microphone not available');
       await act(async () => {
         fireEvent.click(recordBtn());
       });
       expect(recordBtn()).toHaveAttribute('aria-pressed', 'false');
-      expect(screen.getByText(/permission was denied/i)).toBeInTheDocument();
+      expect(screen.getByText(/microphone is blocked/i)).toBeInTheDocument();
     });
 
     it('explains that the mic needs HTTPS', () => {
       Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true });
       render(<App />);
+      expect(getUserMedia).not.toHaveBeenCalled();
+      expect(recordBtn()).toHaveAccessibleName('Record audio, microphone not available');
       fireEvent.click(recordBtn());
       expect(recordBtn()).toHaveAttribute('aria-pressed', 'false');
       expect(screen.getByText(/needs https/i)).toBeInTheDocument();

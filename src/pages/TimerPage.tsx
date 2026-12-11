@@ -91,6 +91,7 @@ export function TimerPage() {
             />
             <RecordButton
               status={recorder.status}
+              mic={recorder.mic}
               disabled={isRunning}
               onClick={recorder.toggle}
               className="absolute -left-gutter-md top-1/2 -translate-y-1/2"
