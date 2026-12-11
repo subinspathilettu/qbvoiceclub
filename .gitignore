@@ -3,3 +3,6 @@ dist
 dev-dist
 *.local
 *.tsbuildinfo
+
+# On-device transcription assets (fetched by scripts/fetch-transcribe-assets.mjs)
+public/transcribe/

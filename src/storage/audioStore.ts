@@ -4,8 +4,8 @@
  */
 import { isVoiceProfile, type VoiceProfile } from '../domain/voice';
 
-/** `mp3` is added once the recording has been converted for sharing. */
-export type StoredClip = { blob: Blob; profile: VoiceProfile; mp3?: Blob };
+/** `mp3` is added once converted for sharing; `transcript` once transcribed. */
+export type StoredClip = { blob: Blob; profile: VoiceProfile; mp3?: Blob; transcript?: string };
 
 const DB_NAME = 'vct-audio';
 const DB_VERSION = 1;
@@ -64,7 +64,12 @@ export function getClip(id: string): Promise<StoredClip | null> {
     (r) => {
       const c = r as Partial<StoredClip> | undefined;
       if (!c || !(c.blob instanceof Blob) || !isVoiceProfile(c.profile)) return null;
-      return { blob: c.blob, profile: c.profile, ...(c.mp3 instanceof Blob ? { mp3: c.mp3 } : {}) };
+      return {
+        blob: c.blob,
+        profile: c.profile,
+        ...(c.mp3 instanceof Blob ? { mp3: c.mp3 } : {}),
+        ...(typeof c.transcript === 'string' ? { transcript: c.transcript } : {}),
+      };
     },
     null,
   );

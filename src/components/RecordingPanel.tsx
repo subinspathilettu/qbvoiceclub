@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { SpeechResult } from '../domain/results';
 import { audioFileName } from '../domain/recording';
 import type { VoiceProfile } from '../domain/voice';
+import type { TranscriptState } from '../domain/transcribe';
 import { ensureMp3 } from '../hooks/mp3';
+import { savedTranscript, transcribe, transcriptionSupported } from '../hooks/transcribe';
 import { getClip } from '../storage/audioStore';
 import { Icon } from './Icon';
 import { VoiceGraph } from './VoiceGraph';
@@ -13,8 +15,11 @@ type Loaded = { url: string; profile: VoiceProfile; original: File };
 /** The file offered for sharing: MP3 once converted, the original recording if conversion fails. */
 type Export = { status: 'preparing' } | { status: 'ready'; file: File; url: string; isMp3: boolean };
 
+/** Compact action: icon above a short label, so three fit in a row at 375 px. */
 const BTN =
-  'flex-1 inline-flex items-center justify-center gap-gutter-xs min-h-[48px] rounded-full px-gutter-md text-label-lg transition-colors duration-state-change disabled:cursor-not-allowed';
+  'flex-1 min-w-0 inline-flex flex-col items-center justify-center gap-0.5 min-h-[56px] rounded px-gutter-xs text-label-sm transition-colors duration-state-change disabled:cursor-not-allowed';
+const BTN_ON = 'bg-surface-low text-primary hover:bg-surface-container';
+const BTN_OFF = 'bg-surface-container text-on-surface-variant';
 
 function canShareFile(file: File): boolean {
   try {
@@ -31,6 +36,8 @@ export function RecordingPanel({ result }: RecordingPanelProps) {
   const [exp, setExp] = useState<Export>({ status: 'preparing' });
   const [shareError, setShareError] = useState<string | null>(null);
   const [ratio, setRatio] = useState(0);
+  const [transcript, setTranscript] = useState<TranscriptState>({ status: 'idle' });
+  const [copied, setCopied] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const durationSec = result.audio.durationMs / 1000;
 
@@ -45,6 +52,10 @@ export function RecordingPanel({ result }: RecordingPanelProps) {
       urls.push(url);
       const original = new File([clip.blob], audioFileName(result, type), { type });
       setLoaded({ url, profile: clip.profile, original });
+
+      void savedTranscript(result.id).then((text) => {
+        if (!cancelled && text !== null) setTranscript({ status: 'done', text });
+      });
 
       void ensureMp3(result.id).then((mp3) => {
         if (cancelled) return;
@@ -88,6 +99,18 @@ export function RecordingPanel({ result }: RecordingPanelProps) {
     });
   }
 
+  function startTranscription() {
+    void transcribe(result.id, setTranscript);
+  }
+
+  function copyTranscript() {
+    if (transcript.status !== 'done') return;
+    void navigator.clipboard?.writeText(transcript.text).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    });
+  }
+
   if (missing) {
     return <p className="text-body-sm text-on-surface-variant px-gutter-sm pb-gutter-sm">The recording is no longer on this device.</p>;
   }
@@ -112,28 +135,57 @@ export function RecordingPanel({ result }: RecordingPanelProps) {
       />
       <div className="flex gap-gutter-sm">
         {(!ready || shareable) && (
-          <button
-            type="button"
-            onClick={share}
-            disabled={!ready}
-            className={`${BTN} ${ready ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'}`}
-          >
-            <Icon name="share" className="w-[18px] h-[18px]" />
-            {ready ? `Share ${kind}` : 'Preparing MP3…'}
+          <button type="button" onClick={share} disabled={!ready} className={`${BTN} ${ready ? 'bg-primary text-on-primary' : BTN_OFF}`}>
+            <Icon name="share" />
+            {ready ? `Share ${kind}` : 'Preparing…'}
           </button>
         )}
-        <button
-          type="button"
-          onClick={download}
-          disabled={!ready}
-          className={`${BTN} ${ready ? 'bg-surface-low text-primary' : 'bg-surface-container text-on-surface-variant'}`}
-        >
-          <Icon name="download" className="w-[18px] h-[18px]" />
+        <button type="button" onClick={download} disabled={!ready} className={`${BTN} ${ready ? BTN_ON : BTN_OFF}`}>
+          <Icon name="download" />
           Download {kind}
         </button>
+        {transcriptionSupported() && (
+          <button
+            type="button"
+            onClick={startTranscription}
+            disabled={transcript.status !== 'idle' && transcript.status !== 'error'}
+            className={`${BTN} ${transcript.status === 'idle' || transcript.status === 'error' ? BTN_ON : BTN_OFF}`}
+          >
+            <Icon name="transcript" />
+            {transcript.status === 'done' ? 'Transcribed' : transcript.status === 'error' ? 'Retry' : transcript.status === 'idle' ? 'Transcribe' : 'Working…'}
+          </button>
+        )}
       </div>
       {ready && !exp.isMp3 && (
         <p className="text-body-sm text-on-surface-variant">MP3 conversion isn’t available on this device, so the original recording is offered.</p>
+      )}
+      {transcript.status !== 'idle' && (
+        <section aria-label="Transcript" className="flex flex-col gap-gutter-xs rounded bg-surface-low p-gutter-sm">
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <h3 className="text-label-lg text-on-surface">Transcript</h3>
+            {transcript.status === 'done' && transcript.text && (
+              <button
+                type="button"
+                onClick={copyTranscript}
+                className="inline-flex items-center gap-gutter-xs min-h-[40px] rounded-full px-gutter-sm text-label-sm text-primary hover:bg-surface-container"
+              >
+                <Icon name={copied ? 'check' : 'copy'} className="w-4 h-4" />
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            )}
+          </div>
+          <p aria-live="polite" className="text-body-sm text-on-surface-variant">
+            {transcript.status === 'loading' && `Downloading the speech model (one time, about 56 MB)… ${transcript.percent}%`}
+            {transcript.status === 'transcribing' && (transcript.partial ? '' : 'Transcribing on this device…')}
+            {transcript.status === 'error' && `Couldn’t transcribe: ${transcript.message}`}
+            {transcript.status === 'done' && !transcript.text && 'No speech was recognised.'}
+          </p>
+          {(transcript.status === 'done' || transcript.status === 'transcribing') && (transcript.status === 'done' ? transcript.text : transcript.partial) && (
+            <p className="text-body-md text-on-surface whitespace-pre-wrap select-text">
+              {transcript.status === 'done' ? transcript.text : `${transcript.partial}…`}
+            </p>
+          )}
+        </section>
       )}
       {shareError && (
         <p role="alert" className="text-body-sm text-error">

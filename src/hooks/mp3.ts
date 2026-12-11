@@ -1,16 +1,9 @@
-import { downmix, MP3 } from '../domain/mp3';
+import { MP3 } from '../domain/mp3';
 import { getClip, putClip } from '../storage/audioStore';
+import { decodeToMono } from './decodeAudio';
 
 /** One conversion per recording at a time. */
 const inFlight = new Map<string, Promise<Blob | null>>();
-
-async function decodeToMono(blob: Blob): Promise<Float32Array> {
-  // An offline context at the MP3 rate makes decodeAudioData resample for us.
-  const ctx = new OfflineAudioContext(1, 1, MP3.sampleRate);
-  const buffer = await ctx.decodeAudioData(await blob.arrayBuffer());
-  const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
-  return downmix(channels);
-}
 
 function encodeInWorker(samples: Float32Array): Promise<Blob> {
   return new Promise((resolve, reject) => {
@@ -41,7 +34,7 @@ export function ensureMp3(id: string): Promise<Blob | null> {
       if (!clip) return null;
       if (clip.mp3) return clip.mp3;
       if (typeof Worker === 'undefined' || typeof OfflineAudioContext === 'undefined') return null;
-      const mp3 = await encodeInWorker(await decodeToMono(clip.blob));
+      const mp3 = await encodeInWorker(await decodeToMono(clip.blob, MP3.sampleRate));
       // The result may have been deleted while converting; only cache if it still exists.
       if (await getClip(id)) await putClip(id, { ...clip, mp3 });
       return mp3;

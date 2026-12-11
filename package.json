@@ -1,10 +1,12 @@
 {
   "name": "voice-club-timer",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/fetch-transcribe-assets.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/fetch-transcribe-assets.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -14,6 +16,7 @@
     "@breezystack/lamejs": "1.2.7",
     "@fontsource/fira-code": "^5.3.1",
     "@fontsource/inter": "^5.3.1",
+    "@huggingface/transformers": "4.3.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.30.6"

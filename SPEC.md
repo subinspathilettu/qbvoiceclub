@@ -85,13 +85,14 @@ Reset keeps the speaker name and speech type. No confirmation is asked (per desi
 - When armed, recording follows the timer: Start → record, Stop → pause, Resume → resume, **Save** → the clip is saved with the result ("Saved 05:12 with recording for …"), **Reset** / mode switch → discarded. It stays armed for the next speaker.
 - **Live voice graph** (timer card, between dial and pills, only while armed): the last 20 s as loudness bars with a pitch line (log scale, 75–400 Hz).
 - **Recorded Times:** rows with a recording get a "Play recording · mm:ss" bar. Expanding it shows the full voice graph (playhead follows playback; tap to seek), audio controls, **Share MP3** (system share sheet; hidden where the device can't share files) and **Download MP3**. Recordings are converted to **MP3** (mono, 24 kHz, 48 kbps, ~2.2 MB per 6 min) in a background worker right after saving and cached; older recordings convert when first opened ("Preparing MP3…"). If a device can't convert, the original recording is offered instead.
+- **Transcribe** (third button beside Share/Download): converts the recording to English text **on the device** with Whisper tiny.en (no audio leaves the phone). The first use downloads the speech model and runtime (~56 MB) from this app's own site, with a progress percentage; after that it works offline. Text streams in while transcribing; the finished transcript is saved with the recording, shown in a "Transcript" box with **Copy**, and the button reads "Transcribed". Errors show "Couldn't transcribe: …" and the button becomes **Retry**. Hidden where the browser lacks Web Workers/WebAssembly.
 - Mic access needs **HTTPS or localhost**; elsewhere the button is crossed out and explains why. A reload mid-speech loses the in-progress recording ("Recording stopped: the page was reloaded."); the timer itself continues.
 - Deleting a result (or Clear all) deletes its audio.
 
 ## 4. Data & persistence
 
 - Stored in **localStorage**: `vct.results.v1` (results), `vct.timer.v1` (live timer), `vct.recording.v1` (a recording is in progress).
-- Recordings are stored in **IndexedDB** (`vct-audio`, store `clips`, keyed by result id): `{ blob, profile, mp3? }`, where `mp3` is the converted copy for sharing and `profile` is loudness + pitch sampled every 100 ms. Opus/WebM (Chrome) or MP4/AAC (Safari) at 32 kbps (~1.5 MB per 6 min).
+- Recordings are stored in **IndexedDB** (`vct-audio`, store `clips`, keyed by result id): `{ blob, profile, mp3?, transcript? }`, where `mp3` is the converted copy for sharing, `transcript` the saved text, and `profile` is loudness + pitch sampled every 100 ms. Opus/WebM (Chrome) or MP4/AAC (Safari) at 32 kbps (~1.5 MB per 6 min).
 - Result shape:
   ```ts
   type SpeechResult = {
@@ -120,7 +121,7 @@ Reset keeps the speaker name and speech type. No confirmation is asked (per desi
 - **PWA:** installable, offline via service worker (`vite-plugin-pwa`). Fonts (Inter, Fira Code) are self-hosted via `@fontsource`; icons are inline SVG.
 - **Accessibility:** color is never the only signal for the Timer. The digits and a text label ("GREEN" / "YELLOW" / "RED") are shown as well. WCAG AA contrast on all backgrounds.
 - **Browsers:** latest Chrome Android and Safari iOS.
-- **No analytics, no external calls.** Internal app.
+- **No analytics, no external calls.** Internal app. (The transcription model is fetched from Hugging Face at **build time** by `scripts/fetch-transcribe-assets.mjs` and served by the app itself.)
 
 ## 7. Out of scope (phase 1)
 

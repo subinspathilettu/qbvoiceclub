@@ -12,7 +12,7 @@ Read `SPEC.md` first. It is the source of truth for behavior. If code and spec d
 - Vitest + React Testing Library for tests
 - Package manager: npm
 
-Do not add dependencies without a clear need. Approved runtime extras: `@breezystack/lamejs` (MP3 encoding, LGPL-3.0; imported **only** in `workers/mp3Encoder.worker.ts` so it stays a separate, replaceable chunk). State management is React state + context. No Redux/Zustand.
+Do not add dependencies without a clear need. Approved runtime extras: `@breezystack/lamejs` (MP3 encoding, LGPL-3.0; imported **only** in `workers/mp3Encoder.worker.ts` so it stays a separate, replaceable chunk) and `@huggingface/transformers` (on-device Whisper transcription, Apache-2.0; imported **only** in `workers/transcribe.worker.ts`). State management is React state + context. No Redux/Zustand.
 
 ## Project structure
 
@@ -29,6 +29,10 @@ src/
   domain/mp3.ts               # pure: PCM → MP3 frames (encoder injected)
   workers/mp3Encoder.worker.ts # runs lamejs off the main thread
   hooks/mp3.ts                # ensureMp3(id): decode, encode in worker, cache in IndexedDB
+  domain/transcribe.ts        # worker message types, transcript cleanup
+  workers/transcribe.worker.ts # Whisper tiny.en via transformers.js, local files only
+  hooks/transcribe.ts         # transcribe(id): decode to 16 kHz, run worker, save transcript
+  scripts/fetch-transcribe-assets.mjs # predev/prebuild: model (pinned) + ORT wasm → public/transcribe/ (gitignored)
   storage/localStore.ts       # typed, versioned, safe read/write
   storage/audioStore.ts       # recordings in IndexedDB (never throws)
   hooks/TimerContext.tsx      # timer state machine, tick, persistence, fire-once alerts
@@ -52,7 +56,7 @@ src/
 8. **Accessibility.** Color is always paired with a text label; AA contrast on green/yellow/red; buttons have accessible names; `aria-live="polite"` announces color changes.
 9. **TypeScript:** no `any`; use union types for state (`'idle' | 'running' | 'stopped'`) and speech type ids.
 10. **Components:** function components only, named exports, one component per file, props typed with `type`, not `interface`.
-11. **No network calls**, analytics or CDN assets. The app must work fully offline.
+11. **No network calls**, analytics or CDN assets at runtime. The app must work fully offline. Transcription assets are served from `public/transcribe/` (never the Hugging Face hub or jsDelivr: keep `env.allowRemoteModels = false` and local `wasmPaths`).
 12. **Confirmations:** no `window.confirm`; destructive actions use the two-tap "arm then confirm" pattern (`useArmed` in ResultsPage).
 
 ## Design tokens

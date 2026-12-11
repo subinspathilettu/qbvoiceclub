@@ -1,14 +1,27 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json';
+
+/**
+ * onnxruntime-web references its own WASM files, so Vite would emit a 27 MB copy. The transcription
+ * worker loads the runtime from transcribe/ort/ instead, so drop the unused emitted copies.
+ */
+const dropBundledOrtWasm: Plugin = {
+  name: 'drop-bundled-ort-wasm',
+  apply: 'build',
+  generateBundle(_options, bundle) {
+    for (const name of Object.keys(bundle)) if (/ort-wasm-simd-threaded[^/]*\.wasm$/.test(name)) delete bundle[name];
+  },
+};
 
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
+    dropBundledOrtWasm,
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
@@ -23,7 +36,12 @@ export default defineConfig({
         start_url: './',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
+      workbox: {
+        // App shell + the small ONNX runtime loader. The speech model and runtime WASM under
+        // transcribe/ are cached by transformers.js on first use, so they're not precached here.
+        globPatterns: ['**/*.{js,mjs,css,html,svg,woff2}'],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+      },
     }),
   ],
   test: {
