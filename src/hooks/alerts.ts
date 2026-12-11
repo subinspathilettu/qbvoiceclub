@@ -17,9 +17,9 @@ export function unlockAudio(): void {
   }
 }
 
-/** Number of pulses per signal: green 1, orange 2, red 3. */
-const PULSES: Record<Exclude<Signal, 'none'>, number> = { green: 1, orange: 2, red: 3 };
-const PITCH: Record<Exclude<Signal, 'none'>, number> = { green: 660, orange: 760, red: 880 };
+/** Number of pulses per signal: green 1, yellow 2, red 3. */
+const PULSES: Record<Exclude<Signal, 'none'>, number> = { green: 1, yellow: 2, red: 3 };
+const PITCH: Record<Exclude<Signal, 'none'>, number> = { green: 660, yellow: 760, red: 880 };
 
 export function vibrate(signal: Exclude<Signal, 'none'>): void {
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;

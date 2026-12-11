@@ -17,8 +17,8 @@ describe('signalFor', () => {
     [s(239) + 999, 'none'],
     [s(240), 'green'],
     [s(299), 'green'],
-    [s(300), 'orange'],
-    [s(359), 'orange'],
+    [s(300), 'yellow'],
+    [s(359), 'yellow'],
     [s(360), 'red'],
     [s(900), 'red'],
   ])('prepared %ims -> %s', (ms, expected) => {
@@ -29,8 +29,8 @@ describe('signalFor', () => {
     [s(59), 'none'],
     [s(60), 'green'],
     [s(89), 'green'],
-    [s(90), 'orange'],
-    [s(119), 'orange'],
+    [s(90), 'yellow'],
+    [s(119), 'yellow'],
     [s(120), 'red'],
   ])('table topic %ims -> %s', (ms, expected) => {
     expect(signalFor(ms, 'tableTopic')).toBe(expected);
@@ -84,8 +84,8 @@ describe('timerReducer', () => {
   });
 
   it('markAlerted only moves upward', () => {
-    let st = timerReducer(initialTimerState(), { type: 'markAlerted', signal: 'orange' });
+    let st = timerReducer(initialTimerState(), { type: 'markAlerted', signal: 'yellow' });
     st = timerReducer(st, { type: 'markAlerted', signal: 'green' });
-    expect(st.lastAlerted).toBe('orange');
+    expect(st.lastAlerted).toBe('yellow');
   });
 });

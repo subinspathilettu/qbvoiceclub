@@ -15,18 +15,47 @@ const PATHS = {
     'M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z',
   bookmark: 'M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z',
   delete: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
-  fullscreen: 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
   check: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+  settings:
+    'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+  mail: 'M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z',
 } as const;
 
-export type IconName = keyof typeof PATHS;
+/**
+ * Multi-shape drawings (24px grid). `accent` colors the main shape (e.g. the held card);
+ * cutouts use the card surface color so they read on `bg-surface-lowest`.
+ */
+const DRAWINGS = {
+  /** A hand holding up a signal card. */
+  holdCard: (accent: string) => (
+    <g fill="none" stroke="currentColor" strokeWidth="0.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="6.6" y="1" width="8.4" height="11.4" rx="0.9" stroke="none" className={accent} />
+      <path
+        d="M15.2 14 L13.7 6.6 Q13.4 5.4 12.4 5.4 Q11.1 5.5 11.2 6.9 L11.6 11.9 L9.7 14.7 Q10.4 16.8 10.4 19.3"
+        className="fill-surface-lowest"
+      />
+      <path d="M15.9 10.4 Q17.6 11.8 17 13.4 L15.3 19.1" />
+      <path d="M8.6 12.9 Q8.7 13.8 9.9 13.6" />
+      <rect x="10" y="19.3" width="4.8" height="1.9" rx="0.3" fill="currentColor" stroke="none" />
+      <rect x="14.5" y="18.9" width="1.5" height="2.9" rx="0.4" className="fill-surface-lowest" />
+      <path d="M10.4 21.2 V22.9 M15.25 21.8 V22.9" />
+    </g>
+  ),
+} as const;
 
-type IconProps = { name: IconName; className?: string };
+export type IconName = keyof typeof PATHS | keyof typeof DRAWINGS;
 
-export function Icon({ name, className = 'w-5 h-5' }: IconProps) {
+type IconProps = {
+  name: IconName;
+  className?: string;
+  /** Fill class for a drawing's main shape; ignored by single-path icons. */
+  accentClassName?: string;
+};
+
+export function Icon({ name, className = 'w-5 h-5', accentClassName = 'fill-current' }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" className={`shrink-0 ${className}`}>
-      <path d={PATHS[name]} />
+      {name in DRAWINGS ? DRAWINGS[name as keyof typeof DRAWINGS](accentClassName) : <path d={PATHS[name as keyof typeof PATHS]} />}
     </svg>
   );
 }

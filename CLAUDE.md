@@ -39,7 +39,7 @@ src/
 5. **Alerts must degrade gracefully.** Feature-detect `navigator.vibrate` and `AudioContext`. Create/resume the AudioContext on the first user tap (the Start button) because of mobile autoplay rules.
 6. **Fire alerts once.** Track the last-alerted level per speech; Stop/resume must not re-fire.
 7. **Mobile first.** Design at 375 px; touch targets ≥ 48 px; no hover-only interactions; respect `env(safe-area-inset-*)`.
-8. **Accessibility.** Color is always paired with a text label; AA contrast on green/orange/red; buttons have accessible names; `aria-live="polite"` announces color changes.
+8. **Accessibility.** Color is always paired with a text label; AA contrast on green/yellow/red; buttons have accessible names; `aria-live="polite"` announces color changes.
 9. **TypeScript:** no `any`; use union types for state (`'idle' | 'running' | 'stopped'`) and speech type ids.
 10. **Components:** function components only, named exports, one component per file, props typed with `type`, not `interface`.
 11. **No network calls**, analytics or CDN assets. The app must work fully offline.
@@ -48,7 +48,7 @@ src/
 ## Design tokens
 
 The source of truth is `tailwind.config.js`, ported from the Voice Club design. Key values:
-primary `#0F766E`, secondary (Save) `#B45309`, surface `#F6F8F8`, signal green `#16A34A`, orange `#EA580C`, red `#DC2626`, each with a `-container` / `on-…-container` pair for badges and pills.
+primary `#0F766E`, secondary (Save) `#B45309`, surface `#F6F8F8`, signal green `#16A34A`, yellow `#EAB308`, red `#DC2626`, each with a `-container` / `on-…-container` pair for badges and pills.
 Timer digits use Fira Code (`font-timer text-timer-hero`); everything else uses Inter.
 
 ## Testing

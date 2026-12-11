@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon';
 import { ModeTabs } from '../components/ModeTabs';
 import { SpeakerPicker } from '../components/SpeakerPicker';
 import { SignalCard } from '../components/SignalCard';
-import { SIGNAL_LABEL } from '../components/signalStyles';
+import { CARD_FILL_CLASS, SIGNAL_LABEL } from '../components/signalStyles';
 import { ThresholdPills } from '../components/ThresholdPills';
 import { TimerDial } from '../components/TimerDial';
 import { useResults } from '../hooks/ResultsContext';
@@ -63,13 +63,28 @@ export function TimerPage() {
         <ModeTabs value={state.speechType} onChange={handleSwitch} disabled={isRunning} />
 
         <article className="w-full rounded-xl bg-surface-lowest shadow-sm p-gutter-lg flex flex-col items-center gap-gutter-md">
-          <TimerDial
-            progress={progressFor(elapsedMs, state.speechType)}
-            signal={signal}
-            badgeText={badgeText}
-            time={time}
-            modeLabel={type.label}
-          />
+          <div className="relative w-full flex justify-center">
+            <TimerDial
+              progress={progressFor(elapsedMs, state.speechType)}
+              signal={signal}
+              badgeText={badgeText}
+              time={time}
+              modeLabel={type.label}
+            />
+            <button
+              type="button"
+              onClick={() => setCardOpen(true)}
+              aria-haspopup="dialog"
+              aria-label="Show color card"
+              className="absolute -right-gutter-md top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-12 h-14 rounded text-on-surface transition-transform duration-state-change ease-state-change active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <Icon
+                name="holdCard"
+                className="w-12 h-12"
+                accentClassName={`${CARD_FILL_CLASS[signal]} transition-[fill] duration-signal-shift`}
+              />
+            </button>
+          </div>
           <ThresholdPills type={type} />
         </article>
 
@@ -122,27 +137,15 @@ export function TimerPage() {
             </button>
           </div>
 
-          <div className="grid grid-cols-[1fr_auto] gap-gutter-sm">
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={!canSave}
-              className={`${BTN} min-h-[48px] ${canSave ? `bg-secondary text-on-secondary ${BTN_ACTIVE}` : BTN_DISABLED}`}
-            >
-              <Icon name="bookmark" />
-              Save to Recorded Times
-            </button>
-            <button
-              type="button"
-              onClick={() => setCardOpen(true)}
-              aria-haspopup="dialog"
-              aria-label="Show color card"
-              className={`${BTN} min-h-[48px] bg-primary-container text-on-primary-container ${BTN_ACTIVE}`}
-            >
-              <Icon name="fullscreen" />
-              Card
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={!canSave}
+            className={`${BTN} min-h-[48px] ${canSave ? `bg-secondary text-on-secondary ${BTN_ACTIVE}` : BTN_DISABLED}`}
+          >
+            <Icon name="bookmark" />
+            Save to Recorded Times
+          </button>
 
           <p
             aria-live="polite"

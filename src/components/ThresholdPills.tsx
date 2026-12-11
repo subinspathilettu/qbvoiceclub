@@ -3,7 +3,7 @@ import { formatSeconds } from '../domain/timer';
 
 const PILLS = [
   { key: 'green', label: 'Green', bg: 'bg-signal-green-container text-on-signal-green-container', dot: 'bg-signal-green' },
-  { key: 'orange', label: 'Orange', bg: 'bg-signal-orange-container text-on-signal-orange-container', dot: 'bg-signal-orange' },
+  { key: 'yellow', label: 'Yellow', bg: 'bg-signal-yellow-container text-on-signal-yellow-container', dot: 'bg-signal-yellow' },
   { key: 'red', label: 'Red', bg: 'bg-signal-red-container text-on-signal-red-container', dot: 'bg-signal-red' },
 ] as const;
 

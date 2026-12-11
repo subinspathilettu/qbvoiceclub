@@ -23,7 +23,7 @@ describe('App', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('runs Table Topic through green/orange/red and vibrates once per change', () => {
+  it('runs Table Topic through green/yellow/red and vibrates once per change', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('tab', { name: 'Table Topic' }));
     fireEvent.click(btn(/start/i));
@@ -35,7 +35,7 @@ describe('App', () => {
     tick(1_000);
     expect(screen.getByRole('status')).toHaveTextContent('Green');
     tick(30_000);
-    expect(screen.getByRole('status')).toHaveTextContent('Orange');
+    expect(screen.getByRole('status')).toHaveTextContent('Yellow');
     tick(30_000);
     expect(screen.getByRole('status')).toHaveTextContent('Red');
     tick(10_000);
@@ -142,12 +142,24 @@ describe('App', () => {
 
     // The open card changes color as the timer reaches the next stages.
     tick(30_000);
-    expect(btn(/^orange\. tap to close/i)).toBeInTheDocument();
+    expect(btn(/^yellow\. tap to close/i)).toBeInTheDocument();
     tick(30_000);
     expect(btn(/^red\. tap to close/i)).toBeInTheDocument();
 
     fireEvent.click(btn(/^red\. tap to close/i));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(btn(/stop/i)).toBeEnabled();
+  });
+
+  it('opens the settings sheet with version, contact and copyright', () => {
+    render(<App />);
+    fireEvent.click(btn('Settings'));
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    expect(dialog).toHaveTextContent(`Version${__APP_VERSION__}`);
+    expect(screen.getByRole('link', { name: /subinsjose@qburst.com/ })).toHaveAttribute('href', 'mailto:subinsjose@qburst.com');
+    expect(dialog).toHaveTextContent('© 2026 Voice Club. All rights reserved.');
+
+    fireEvent.click(btn('Close settings'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

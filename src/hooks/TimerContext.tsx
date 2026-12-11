@@ -12,7 +12,7 @@ import {
 import { isRecord, readJson, STORAGE_KEYS, writeJson } from '../storage/localStore';
 import { beep, unlockAudio, vibrate } from './alerts';
 
-const SIGNALS: Signal[] = ['none', 'green', 'orange', 'red'];
+const SIGNALS: Signal[] = ['none', 'green', 'yellow', 'red'];
 const TICK_MS = 250;
 
 function isTimerState(value: unknown): value is TimerState {

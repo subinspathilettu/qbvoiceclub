@@ -1,9 +1,9 @@
 import { SPEECH_TYPES, type SpeechTypeId } from '../config/speechTypes';
 
-export type Signal = 'none' | 'green' | 'orange' | 'red';
+export type Signal = 'none' | 'green' | 'yellow' | 'red';
 export type TimerStatus = 'idle' | 'running' | 'stopped';
 
-const SIGNAL_RANK: Record<Signal, number> = { none: 0, green: 1, orange: 2, red: 3 };
+const SIGNAL_RANK: Record<Signal, number> = { none: 0, green: 1, yellow: 2, red: 3 };
 
 export function signalRank(signal: Signal): number {
   return SIGNAL_RANK[signal];
@@ -14,7 +14,7 @@ export function signalFor(elapsedMs: number, type: SpeechTypeId): Signal {
   const cfg = SPEECH_TYPES[type];
   const sec = Math.floor(elapsedMs / 1000);
   if (sec >= cfg.red) return 'red';
-  if (sec >= cfg.orange) return 'orange';
+  if (sec >= cfg.yellow) return 'yellow';
   if (sec >= cfg.green) return 'green';
   return 'none';
 }

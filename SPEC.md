@@ -14,7 +14,7 @@ Phase 1 scope: **speech timing only**.
 
 ## 2. Speech types (fixed, not configurable in phase 1)
 
-| Speech type     | Green  | Orange | Red    |
+| Speech type     | Green  | Yellow | Red    |
 |-----------------|--------|--------|--------|
 | Prepared Speech | 4:00   | 5:00   | 6:00   |
 | Table Topic     | 1:00   | 1:30   | 2:00   |
@@ -32,19 +32,23 @@ Rules:
 ### 3.1 Timer screen (`#/`)
 
 Top to bottom:
-1. **Header:** "Voice Club" with the tagline "Find your voice. Own the stage." No header buttons.
+1. **Header:** "Voice Club" with the tagline "Find your voice. Own the stage." A Settings (gear) button sits top right on every screen; see **Settings sheet** below.
 2. **Mode tabs** (pill segmented control): Prepared Speech / Table Topic. The other tab is disabled while running; switching while stopped resets the clock.
-3. **Timer card:** circular progress ring (fills toward red, colored by signal), status badge (`Ready` / `Running` / `Paused` / `Green · Target` / `Orange · Warning` / `Red · Time Up`), `mm:ss` digits, mode label, and three threshold pills.
+3. **Timer card:** circular progress ring (fills toward red, colored by signal), status badge (`Ready` / `Running` / `Paused` / `Green · Target` / `Yellow · Warning` / `Red · Time Up`), `mm:ss` digits, mode label, and three threshold pills. A **color card button** (icon of a hand holding up a card, accessible name "Show color card") sits at the right edge of the timer card, vertically centered on the dial; the card in the icon takes the current stage's color (dark before green).
 4. **Speaker pill:** "Select speaker (optional)" or "Speaker: <name>". Opens the Select Speaker sheet.
-5. **Controls:** `Start` (`Resume` when paused), `Stop`, `Reset`; `Save to Recorded Times` with a `Card` button beside it; save feedback message.
+5. **Controls:** `Start` (`Resume` when paused), `Stop`, `Reset`; `Save to Recorded Times` (full width); save feedback message.
 6. **Bottom nav:** Timer | Recorded Times.
 
 **Signal display:** by default the color shows on the ring and the badge. The badge always carries a text label, so color is never the only cue.
 
-**Color card** (`Card` button, always available in every state):
-- Tapping `Card` opens a full-screen card in the current stage's color (neutral grey before green). It covers every other element, bottom nav included.
-- While open, the card follows the live stage: it changes from green to orange to red as each threshold is reached.
-- It shows only the stage name ("NO SIGNAL" / "GREEN" / "ORANGE" / "RED") on a contrasting pill, plus a "Tap to close" hint. It shows no digits.
+**Settings sheet** (gear button, top right of the header on both screens):
+- Opens a bottom sheet titled "Settings" showing the app **version** (from `package.json`, injected at build time), **Contact us** (name and a `mailto:` link), and the **copyright** line "© <year> Voice Club. All rights reserved."
+- Values live in `src/config/about.ts`. Closes with the × button, Escape, or a tap on the backdrop. No settings are editable in phase 1.
+
+**Color card** (color card button in the timer card, always available in every state):
+- Tapping it opens a full-screen card in the current stage's color (neutral grey before green). It covers every other element, bottom nav included.
+- While open, the card follows the live stage: it changes from green to yellow to red as each threshold is reached.
+- It shows only the stage name ("NO SIGNAL" / "GREEN" / "YELLOW" / "RED") on a contrasting pill, plus a "Tap to close" hint. It shows no digits.
 - Tapping anywhere on the card closes it. The timer keeps running underneath.
 
 **Control behavior:**
@@ -62,7 +66,7 @@ Reset keeps the speaker name and speech type. No confirmation is asked (per desi
 - First option, "Guest Speaker (not on the list)", clears the selection. Speakers can only be chosen from the list; there is no free-text name and **no manual time entry**.
 - Tapping a name selects it and closes the sheet.
 
-**Alerts at each color change:** vibration (1/2/3 pulses for green/orange/red) and a Web Audio beep (1/2/3 beeps), each firing **once** per threshold per speech, including across Stop/Resume and page reload. The beep is always on (no mute control in phase 1). Vibration is silently skipped where unsupported (iOS Safari).
+**Alerts at each color change:** vibration (1/2/3 pulses for green/yellow/red) and a Web Audio beep (1/2/3 beeps), each firing **once** per threshold per speech, including across Stop/Resume and page reload. The beep is always on (no mute control in phase 1). Vibration is silently skipped where unsupported (iOS Safari).
 
 ### 3.2 Recorded Times screen (`#/results`)
 
@@ -99,7 +103,7 @@ Reset keeps the speaker name and speech type. No confirmation is asked (per desi
 
 - **Mobile-first:** 360–430 px wide portrait; touch targets ≥ 48 px; usable one-handed.
 - **PWA:** installable, offline via service worker (`vite-plugin-pwa`). Fonts (Inter, Fira Code) are self-hosted via `@fontsource`; icons are inline SVG.
-- **Accessibility:** color is never the only signal for the Timer. The digits and a text label ("GREEN" / "ORANGE" / "RED") are shown as well. WCAG AA contrast on all backgrounds.
+- **Accessibility:** color is never the only signal for the Timer. The digits and a text label ("GREEN" / "YELLOW" / "RED") are shown as well. WCAG AA contrast on all backgrounds.
 - **Browsers:** latest Chrome Android and Safari iOS.
 - **No analytics, no external calls.** Internal app.
 
@@ -109,10 +113,10 @@ Other roles (Ah-counter, Grammarian), meeting agenda, configurable speech types,
 
 ## 8. Acceptance checklist
 
-- [ ] Prepared Speech turns green at 4:00, orange at 5:00, red at 6:00.
-- [ ] Table Topic turns green at 1:00, orange at 1:30, red at 2:00.
+- [ ] Prepared Speech turns green at 4:00, yellow at 5:00, red at 6:00.
+- [ ] Table Topic turns green at 1:00, yellow at 1:30, red at 2:00.
 - [ ] Vibration + beep fire once at each change.
-- [ ] `Card` shows a full-screen card in the current stage's color that updates live; tapping it closes it.
+- [ ] The color card button shows a full-screen card in the current stage's color that updates live; tapping it closes it.
 - [ ] Start / Stop / Reset / Save behave per the table in §3.1.
 - [ ] Speaker can be picked from the member list before saving and changed in Results; no selection shows "Guest Speaker".
 - [ ] Results persist across refresh; Clear all empties the list.

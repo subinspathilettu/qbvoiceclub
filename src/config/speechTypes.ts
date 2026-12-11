@@ -5,13 +5,13 @@ export type SpeechType = {
   id: SpeechTypeId;
   label: string;
   green: number;
-  orange: number;
+  yellow: number;
   red: number;
 };
 
 export const SPEECH_TYPES: Record<SpeechTypeId, SpeechType> = {
-  prepared: { id: 'prepared', label: 'Prepared Speech', green: 240, orange: 300, red: 360 },
-  tableTopic: { id: 'tableTopic', label: 'Table Topic', green: 60, orange: 90, red: 120 },
+  prepared: { id: 'prepared', label: 'Prepared Speech', green: 240, yellow: 300, red: 360 },
+  tableTopic: { id: 'tableTopic', label: 'Table Topic', green: 60, yellow: 90, red: 120 },
 };
 
 export const SPEECH_TYPE_ORDER: SpeechTypeId[] = ['prepared', 'tableTopic'];
