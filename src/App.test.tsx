@@ -162,4 +162,111 @@ describe('App', () => {
     fireEvent.click(btn('Close settings'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  describe('voice recording', () => {
+    type Call = 'start' | 'pause' | 'resume' | 'stop';
+    let calls: Call[];
+    let getUserMedia: ReturnType<typeof vi.fn>;
+
+    class FakeRecorder {
+      static isTypeSupported = (m: string) => m === 'audio/webm;codecs=opus';
+      state: 'inactive' | 'recording' | 'paused' = 'inactive';
+      mimeType = 'audio/webm;codecs=opus';
+      ondataavailable: ((e: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      start() {
+        calls.push('start');
+        this.state = 'recording';
+      }
+      pause() {
+        calls.push('pause');
+        this.state = 'paused';
+      }
+      resume() {
+        calls.push('resume');
+        this.state = 'recording';
+      }
+      stop() {
+        calls.push('stop');
+        this.state = 'inactive';
+        this.ondataavailable?.({ data: new Blob(['audio'], { type: this.mimeType }) });
+        this.onstop?.();
+      }
+    }
+
+    beforeEach(() => {
+      calls = [];
+      getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] });
+      Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+      Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia }, configurable: true });
+      vi.stubGlobal('MediaRecorder', FakeRecorder);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const recordBtn = () => btn('Record audio');
+
+    async function arm() {
+      await act(async () => {
+        fireEvent.click(recordBtn());
+      });
+      expect(recordBtn()).toHaveAttribute('aria-pressed', 'true');
+    }
+
+    it('starts off, follows Start/Stop/Resume and attaches the clip on Save', async () => {
+      render(<App />);
+      expect(recordBtn()).toHaveAttribute('aria-pressed', 'false');
+      await arm();
+      expect(getUserMedia).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(btn(/start/i));
+      expect(recordBtn()).toBeDisabled();
+      expect(screen.getByText('REC')).toBeInTheDocument();
+      tick(2_000);
+      fireEvent.click(btn(/stop/i));
+      fireEvent.click(btn(/resume/i));
+      tick(1_000);
+      fireEvent.click(btn(/stop/i));
+
+      await act(async () => {
+        fireEvent.click(btn(/save to recorded times/i));
+      });
+      expect(calls).toEqual(['start', 'pause', 'resume', 'pause', 'stop']);
+      expect(screen.getByText(/saved 00:03 with recording/i)).toBeInTheDocument();
+      // Stays armed for the next speaker.
+      expect(recordBtn()).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('discards the recording on Reset', async () => {
+      render(<App />);
+      await arm();
+      fireEvent.click(btn(/start/i));
+      tick(2_000);
+      fireEvent.click(btn(/stop/i));
+      fireEvent.click(btn(/reset/i));
+      expect(calls).toEqual(['start', 'pause', 'stop']);
+      tick(1_000);
+      await act(async () => {
+        fireEvent.click(btn(/start/i));
+      });
+      expect(calls.at(-1)).toBe('start');
+    });
+
+    it('stays off with a message when the mic is denied', async () => {
+      getUserMedia.mockRejectedValue(new Error('denied'));
+      render(<App />);
+      await act(async () => {
+        fireEvent.click(recordBtn());
+      });
+      expect(recordBtn()).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByText(/permission was denied/i)).toBeInTheDocument();
+    });
+
+    it('explains that the mic needs HTTPS', () => {
+      Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true });
+      render(<App />);
+      fireEvent.click(recordBtn());
+      expect(recordBtn()).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByText(/needs https/i)).toBeInTheDocument();
+    });
+  });
 });

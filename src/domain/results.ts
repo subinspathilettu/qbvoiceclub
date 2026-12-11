@@ -1,5 +1,6 @@
 import { isSpeechTypeId, type SpeechTypeId } from '../config/speechTypes';
 import { isRecord } from '../storage/localStore';
+import type { VoiceSummary } from './voice';
 
 export type SpeechResult = {
   id: string;
@@ -9,7 +10,36 @@ export type SpeechResult = {
   elapsedMs: number;
   /** ISO timestamp. */
   savedAt: string;
+  /** Present when a voice recording was saved with this result (audio itself lives in IndexedDB). */
+  audio?: AudioMeta;
 };
+
+export type AudioMeta = {
+  mimeType: string;
+  bytes: number;
+  durationMs: number;
+  summary: VoiceSummary;
+};
+
+function isVoiceSummary(value: unknown): value is VoiceSummary {
+  return (
+    isRecord(value) &&
+    (value.pitchRangeSemitones === null || typeof value.pitchRangeSemitones === 'number') &&
+    (value.variation === null || value.variation === 'monotone' || value.variation === 'some' || value.variation === 'varied') &&
+    typeof value.pauses === 'number' &&
+    typeof value.avgLoudness === 'number'
+  );
+}
+
+function isAudioMeta(value: unknown): value is AudioMeta {
+  return (
+    isRecord(value) &&
+    typeof value.mimeType === 'string' &&
+    typeof value.bytes === 'number' &&
+    typeof value.durationMs === 'number' &&
+    isVoiceSummary(value.summary)
+  );
+}
 
 export function isSpeechResult(value: unknown): value is SpeechResult {
   return (
@@ -20,7 +50,8 @@ export function isSpeechResult(value: unknown): value is SpeechResult {
     typeof value.elapsedMs === 'number' &&
     Number.isFinite(value.elapsedMs) &&
     value.elapsedMs >= 0 &&
-    typeof value.savedAt === 'string'
+    typeof value.savedAt === 'string' &&
+    (value.audio === undefined || isAudioMeta(value.audio))
   );
 }
 

@@ -4,12 +4,16 @@ import { formatMs, progressFor } from '../domain/timer';
 import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { ModeTabs } from '../components/ModeTabs';
+import { RecordButton } from '../components/RecordButton';
 import { SpeakerPicker } from '../components/SpeakerPicker';
 import { SignalCard } from '../components/SignalCard';
 import { CARD_FILL_CLASS, SIGNAL_LABEL } from '../components/signalStyles';
 import { ThresholdPills } from '../components/ThresholdPills';
 import { TimerDial } from '../components/TimerDial';
-import { useResults } from '../hooks/ResultsContext';
+import { VoiceGraph } from '../components/VoiceGraph';
+import { VOICE } from '../config/voice';
+import { useRecorder } from '../hooks/RecorderContext';
+import { useResults, type FinishedRecording } from '../hooks/ResultsContext';
 import { useTimer } from '../hooks/TimerContext';
 
 const BTN = 'inline-flex items-center justify-center gap-gutter-xs rounded-full px-gutter-md py-gutter-sm font-label text-label-lg transition-[color,background-color,transform] duration-state-change ease-state-change';
@@ -19,13 +23,16 @@ const BTN_ACTIVE = 'shadow-sm hover:opacity-95 active:scale-[0.98]';
 export function TimerPage() {
   const { state, elapsedMs, signal, start, stop, reset, switchType, setSpeaker } = useTimer();
   const { addResult } = useResults();
+  const recorder = useRecorder();
+  const [saving, setSaving] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [cardOpen, setCardOpen] = useState(false);
 
   const type = SPEECH_TYPES[state.speechType];
   const isRunning = state.status === 'running';
-  const canSave = !isRunning && elapsedMs >= 1000;
+  const canSave = !isRunning && !saving && elapsedMs >= 1000;
+  const recorderOn = recorder.status !== 'off' && recorder.status !== 'arming';
   const time = formatMs(elapsedMs);
 
   const badgeText =
@@ -46,13 +53,23 @@ export function TimerPage() {
     switchType(id);
   }
 
-  function handleSave() {
-    if (!canSave) return;
+  function commitSave(recording: FinishedRecording | null) {
     const name = state.speakerName.trim();
-    addResult({ speakerName: name, speechType: state.speechType, elapsedMs });
-    setFeedback(`Saved ${time} for ${name || DEFAULT_SPEAKER_NAME}.`);
+    addResult({ speakerName: name, speechType: state.speechType, elapsedMs, recording });
+    setFeedback(`Saved ${time}${recording ? ' with recording' : ''} for ${name || DEFAULT_SPEAKER_NAME}.`);
     setSpeaker('');
     reset();
+  }
+
+  function handleSave() {
+    if (!canSave) return;
+    if (recorder.status !== 'recording' && recorder.status !== 'paused') return commitSave(null);
+    // Wait for the recorder to flush its last chunk before saving.
+    setSaving(true);
+    void recorder.finish(elapsedMs).then((recording) => {
+      commitSave(recording);
+      setSaving(false);
+    });
   }
 
   return (
@@ -70,6 +87,13 @@ export function TimerPage() {
               badgeText={badgeText}
               time={time}
               modeLabel={type.label}
+              recording={recorder.status === 'recording'}
+            />
+            <RecordButton
+              status={recorder.status}
+              disabled={isRunning}
+              onClick={recorder.toggle}
+              className="absolute -left-gutter-md top-1/2 -translate-y-1/2"
             />
             <button
               type="button"
@@ -85,8 +109,22 @@ export function TimerPage() {
               />
             </button>
           </div>
+          {recorderOn && (
+            <VoiceGraph
+              profile={recorder.liveProfile}
+              label="Live voice graph: loudness bars with a pitch line"
+              buckets={100}
+              windowSamples={(VOICE.liveWindowSec * 1000) / VOICE.sampleIntervalMs}
+            />
+          )}
           <ThresholdPills type={type} />
         </article>
+
+        {recorder.message && (
+          <p aria-live="polite" className="-mt-gutter-xs text-body-sm text-center text-on-surface-variant">
+            {recorder.message}
+          </p>
+        )}
 
         <button
           type="button"
@@ -112,8 +150,8 @@ export function TimerPage() {
             <button
               type="button"
               onClick={handleStart}
-              disabled={isRunning}
-              className={`${BTN} min-h-[52px] ${isRunning ? BTN_DISABLED : `bg-primary text-on-primary ${BTN_ACTIVE}`}`}
+              disabled={isRunning || recorder.status === 'arming'}
+              className={`${BTN} min-h-[52px] ${isRunning || recorder.status === 'arming' ? BTN_DISABLED : `bg-primary text-on-primary ${BTN_ACTIVE}`}`}
             >
               <Icon name="play" />
               {state.status === 'stopped' ? 'Resume' : 'Start'}

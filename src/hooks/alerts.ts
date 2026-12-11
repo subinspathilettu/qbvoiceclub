@@ -17,6 +17,12 @@ export function unlockAudio(): void {
   }
 }
 
+/** The shared AudioContext once unlocked by a user gesture, or null. */
+export function getAudioContext(): AudioContext | null {
+  unlockAudio();
+  return audioCtx;
+}
+
 /** Number of pulses per signal: green 1, yellow 2, red 3. */
 const PULSES: Record<Exclude<Signal, 'none'>, number> = { green: 1, yellow: 2, red: 3 };
 const PITCH: Record<Exclude<Signal, 'none'>, number> = { green: 660, yellow: 760, red: 880 };

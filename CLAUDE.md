@@ -20,13 +20,20 @@ Do not add dependencies without a clear need. State management is React state + 
 src/
   config/speechTypes.ts       # ONLY place thresholds live (+ DEFAULT_SPEAKER_NAME)
   config/members.ts           # member names for the speaker picker (names only, alphabetical)
+  config/voice.ts             # recording + voice-analysis thresholds
+  config/about.ts             # Settings sheet details (version comes from package.json)
   domain/timer.ts             # pure: signalFor, formatMs, progressFor, timerReducer
   domain/results.ts           # SpeechResult type + validators
+  domain/voice.ts             # pure: rms, detectPitch, summarizeProfile, downsample
+  domain/recording.ts         # pure: mime type pick, file names
   storage/localStore.ts       # typed, versioned, safe read/write
+  storage/audioStore.ts       # recordings in IndexedDB (never throws)
   hooks/TimerContext.tsx      # timer state machine, tick, persistence, fire-once alerts
-  hooks/ResultsContext.tsx    # recorded times list (add/rename/remove/clear)
+  hooks/ResultsContext.tsx    # recorded times list (add/rename/remove/clear) + clip cleanup
+  hooks/RecorderContext.tsx   # mic + MediaRecorder following the timer, live voice profile
   hooks/alerts.ts             # vibration + Web Audio beeps
-  components/                 # Icon, AppHeader, BottomNav, ModeTabs, TimerDial, ThresholdPills, SpeakerPicker
+  components/                 # Icon, AppHeader, BottomNav, ModeTabs, TimerDial, ThresholdPills, SpeakerPicker,
+                              # RecordButton, VoiceGraph, RecordingPanel, SettingsSheet, SignalCard
   pages/TimerPage.tsx, pages/ResultsPage.tsx
 ```
 
@@ -62,7 +69,7 @@ Timer digits use Fira Code (`font-timer text-timer-hero`); everything else uses 
 
 ```
 npm run dev      # local dev (use --host to test on a phone over LAN; offline/install needs
-                 # HTTPS or localhost; timing, alerts and storage work over plain LAN)
+                 # HTTPS or localhost; so does the microphone. Timing, alerts and storage work over plain LAN)
 npm test
 npm run build
 npm run preview

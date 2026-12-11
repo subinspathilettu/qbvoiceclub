@@ -1,7 +1,7 @@
 # Voice Club Timer — Phase 1 Specification
 
 Internal office mobile web app for the voice club's **Timer** role.
-Phase 1 scope: **speech timing only**.
+Phase 1 scope: **speech timing**, plus optional on-device **voice recording** with a loudness/pitch graph (§3.3).
 
 ---
 
@@ -34,7 +34,7 @@ Rules:
 Top to bottom:
 1. **Header:** "Voice Club" with the tagline "Find your voice. Own the stage." A Settings (gear) button sits top right on every screen; see **Settings sheet** below.
 2. **Mode tabs** (pill segmented control): Prepared Speech / Table Topic. The other tab is disabled while running; switching while stopped resets the clock.
-3. **Timer card:** circular progress ring (fills toward red, colored by signal), status badge (`Ready` / `Running` / `Paused` / `Green · Target` / `Yellow · Warning` / `Red · Time Up`), `mm:ss` digits, mode label, and three threshold pills. A **color card button** (icon of a hand holding up a card, accessible name "Show color card") sits at the right edge of the timer card, vertically centered on the dial; the card in the icon takes the current stage's color (dark before green).
+3. **Timer card:** circular progress ring (fills toward red, colored by signal), status badge (`Ready` / `Running` / `Paused` / `Green · Target` / `Yellow · Warning` / `Red · Time Up`), `mm:ss` digits, mode label, and three threshold pills. A **record button** (mic, accessible name "Record audio") sits at the left edge of the timer card, vertically centered on the dial (§3.3). A **color card button** (icon of a hand holding up a card, accessible name "Show color card") sits at the right edge of the timer card, vertically centered on the dial; the card in the icon takes the current stage's color (dark before green).
 4. **Speaker pill:** "Select speaker (optional)" or "Speaker: <name>". Opens the Select Speaker sheet.
 5. **Controls:** `Start` (`Resume` when paused), `Stop`, `Reset`; `Save to Recorded Times` (full width); save feedback message.
 6. **Bottom nav:** Timer | Recorded Times.
@@ -77,9 +77,21 @@ Reset keeps the speaker name and speech type. No confirmation is asked (per desi
 - **Clear all:** two-tap confirm ("Tap again to clear all").
 - Empty state: "No speeches timed yet."
 
+### 3.3 Voice recording
+
+- **Off by default** on every load. The mic button at the left-center of the timer card arms recording; the first tap asks for microphone permission. Tap again to disarm (releases the mic). Locked while the timer runs.
+- Button label shows its state: `Record` (off) / `Armed` / `Live` (recording) / `Paused`. While recording, a red **● REC** tag sits beside the status badge.
+- When armed, recording follows the timer: Start → record, Stop → pause, Resume → resume, **Save** → the clip is saved with the result ("Saved 05:12 with recording for …"), **Reset** / mode switch → discarded. It stays armed for the next speaker.
+- **Live voice graph** (timer card, between dial and pills, only while armed): the last 20 s as loudness bars with a pitch line (log scale, 75–400 Hz).
+- **Recorded Times:** rows with a recording get a "Play recording · mm:ss" bar with the variation label. Expanding it shows the full voice graph (playhead follows playback; tap to seek), a text summary ("Pitch range 6.0 semitones (Some variation) · 3 pauses · average level −22 dB"), audio controls and **Share** (system share sheet with the file, or a download where sharing files isn't supported).
+- **Summary:** pitch range = 10th–90th percentile of voiced samples in semitones: < 4 *Monotone*, 4–8 *Some variation*, ≥ 8 *Varied*; needs ≥ 1 s of voiced speech. A pause is silence ≥ 1.5 s between speech. All thresholds live in `src/config/voice.ts`.
+- Mic access needs **HTTPS or localhost**; elsewhere the button explains why. Denied permission leaves it off with a message. A reload mid-speech loses the in-progress recording ("Recording stopped: the page was reloaded."); the timer itself continues.
+- Deleting a result (or Clear all) deletes its audio.
+
 ## 4. Data & persistence
 
-- Stored in **localStorage**: `vct.results.v1` (results), `vct.timer.v1` (live timer).
+- Stored in **localStorage**: `vct.results.v1` (results), `vct.timer.v1` (live timer), `vct.recording.v1` (a recording is in progress).
+- Recordings are stored in **IndexedDB** (`vct-audio`, store `clips`, keyed by result id): `{ blob, profile }`, where `profile` is loudness + pitch sampled every 100 ms. Opus/WebM (Chrome) or MP4/AAC (Safari) at 32 kbps (~1.5 MB per 6 min).
 - Result shape:
   ```ts
   type SpeechResult = {
@@ -88,6 +100,10 @@ Reset keeps the speaker name and speech type. No confirmation is asked (per desi
     speechType: 'prepared' | 'tableTopic';
     elapsedMs: number;
     savedAt: string;       // ISO timestamp
+    audio?: {              // only when a recording was saved
+      mimeType: string; bytes: number; durationMs: number;
+      summary: { pitchRangeSemitones: number | null; variation: 'monotone' | 'some' | 'varied' | null; pauses: number; avgLoudness: number };
+    };
   };
   ```
 - A running timer **survives a page refresh**: persist `startedAt` and `accumulatedMs` while running.
@@ -109,7 +125,7 @@ Reset keeps the speaker name and speech type. No confirmation is asked (per desi
 
 ## 7. Out of scope (phase 1)
 
-Other roles (Ah-counter, Grammarian), meeting agenda, configurable speech types, under/over-time rules, multi-device sync, login, export.
+Other roles (Ah-counter, Grammarian), meeting agenda, configurable speech types, under/over-time rules, multi-device sync, login, export of results (sharing an individual audio recording is in scope, §3.3).
 
 ## 8. Acceptance checklist
 
@@ -122,3 +138,5 @@ Other roles (Ah-counter, Grammarian), meeting agenda, configurable speech types,
 - [ ] Results persist across refresh; Clear all empties the list.
 - [ ] Timer stays accurate after the screen is locked for 1 minute.
 - [ ] Works offline after first load.
+- [ ] Recording is off on load; when armed it follows Start/Stop/Resume, is saved with the result, and is discarded on Reset.
+- [ ] Live voice graph moves while speaking; the saved graph's playhead follows playback; Share sends the audio file.

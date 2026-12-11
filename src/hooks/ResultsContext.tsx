@@ -1,9 +1,18 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { SpeechTypeId } from '../config/speechTypes';
 import { isSpeechResultList, newId, type SpeechResult } from '../domain/results';
+import { summarizeProfile, type VoiceProfile } from '../domain/voice';
+import { clearClips, deleteClip, putClip } from '../storage/audioStore';
 import { readJson, STORAGE_KEYS, writeJson } from '../storage/localStore';
 
-export type NewResult = { speakerName: string; speechType: SpeechTypeId; elapsedMs: number };
+export type FinishedRecording = { blob: Blob; profile: VoiceProfile; durationMs: number };
+
+export type NewResult = {
+  speakerName: string;
+  speechType: SpeechTypeId;
+  elapsedMs: number;
+  recording?: FinishedRecording | null;
+};
 
 type ResultsApi = {
   /** Newest first. */
@@ -31,6 +40,19 @@ export function ResultsProvider({ children }: { children: ReactNode }) {
       elapsedMs: input.elapsedMs,
       savedAt: new Date().toISOString(),
     };
+    const rec = input.recording;
+    if (rec) {
+      entry.audio = {
+        mimeType: rec.blob.type,
+        bytes: rec.blob.size,
+        durationMs: rec.durationMs,
+        summary: summarizeProfile(rec.profile),
+      };
+      // If the audio can't be stored, drop the meta so the row doesn't offer a missing clip.
+      void putClip(entry.id, { blob: rec.blob, profile: rec.profile }).then((ok) => {
+        if (!ok) setResults((list) => list.map((r) => (r.id === entry.id ? { ...r, audio: undefined } : r)));
+      });
+    }
     setResults((list) => [entry, ...list]);
     return entry;
   }, []);
@@ -39,8 +61,14 @@ export function ResultsProvider({ children }: { children: ReactNode }) {
     setResults((list) => list.map((r) => (r.id === id ? { ...r, speakerName: speakerName.trim() } : r)));
   }, []);
 
-  const removeResult = useCallback((id: string) => setResults((list) => list.filter((r) => r.id !== id)), []);
-  const clearResults = useCallback(() => setResults([]), []);
+  const removeResult = useCallback((id: string) => {
+    setResults((list) => list.filter((r) => r.id !== id));
+    void deleteClip(id);
+  }, []);
+  const clearResults = useCallback(() => {
+    setResults([]);
+    void clearClips();
+  }, []);
 
   const api = useMemo(
     () => ({ results, addResult, renameResult, removeResult, clearResults }),

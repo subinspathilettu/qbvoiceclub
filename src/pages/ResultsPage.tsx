@@ -3,7 +3,9 @@ import { DEFAULT_SPEAKER_NAME, SPEECH_TYPES } from '../config/speechTypes';
 import { formatMs } from '../domain/timer';
 import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
+import { RecordingPanel } from '../components/RecordingPanel';
 import { SpeakerPicker } from '../components/SpeakerPicker';
+import { VARIATION_LABEL } from '../domain/voice';
 import { useResults } from '../hooks/ResultsContext';
 
 const CONFIRM_WINDOW_MS = 3000;
@@ -35,6 +37,7 @@ function formatClock(iso: string): string {
 export function ResultsPage() {
   const { results, renameResult, removeResult, clearResults } = useResults();
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
   const [armed, trigger] = useArmed();
 
   const count = results.length;
@@ -69,20 +72,18 @@ export function ResultsPage() {
 
             <ul className="flex flex-col gap-gutter-sm">
               {results.map((r, i) => (
-                <li
-                  key={r.id}
-                  className="flex items-center gap-gutter-sm rounded-xl bg-surface-lowest shadow-sm pl-gutter-md pr-gutter-xs py-gutter-sm"
-                >
-                  <span className="font-mono text-mono-sm text-on-surface-variant w-6 shrink-0" aria-hidden="true">
-                    {count - i}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-title-md truncate ${r.speakerName ? 'text-on-surface' : 'text-on-surface-variant'}`}>
-                      {r.speakerName || DEFAULT_SPEAKER_NAME}
-                    </p>
-                    <p className="text-body-sm text-on-surface-variant truncate">
-                      {SPEECH_TYPES[r.speechType].label} · {formatClock(r.savedAt)}
-                    </p>
+                <li key={r.id} className="flex flex-col rounded-xl bg-surface-lowest shadow-sm">
+                  <div className="flex items-center gap-gutter-sm pl-gutter-md pr-gutter-xs py-gutter-sm">
+                    <span className="font-mono text-mono-sm text-on-surface-variant w-6 shrink-0" aria-hidden="true">
+                      {count - i}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-title-md truncate ${r.speakerName ? 'text-on-surface' : 'text-on-surface-variant'}`}>
+                        {r.speakerName || DEFAULT_SPEAKER_NAME}
+                      </p>
+                      <p className="text-body-sm text-on-surface-variant truncate">
+                        {SPEECH_TYPES[r.speechType].label} · {formatClock(r.savedAt)}
+                      </p>
                   </div>
                   <span className="font-mono text-mono-md tabular-nums text-on-surface">{formatMs(r.elapsedMs)}</span>
                   <button
@@ -107,6 +108,30 @@ export function ResultsPage() {
                   >
                     {armed === r.id ? 'Delete?' : <Icon name="delete" className="w-[18px] h-[18px]" />}
                   </button>
+                  </div>
+                  {r.audio && (
+                    <>
+                      <button
+                        type="button"
+                        aria-expanded={playingId === r.id}
+                        onClick={() => setPlayingId(playingId === r.id ? null : r.id)}
+                        className="mx-gutter-sm mb-gutter-sm flex items-center gap-gutter-sm rounded min-h-[48px] px-gutter-sm bg-surface-low text-left text-body-sm text-on-surface hover:bg-surface-container"
+                      >
+                        <span className="text-primary">
+                          <Icon name={playingId === r.id ? 'expandLess' : 'play'} />
+                        </span>
+                        <span className="flex-1 min-w-0 truncate">
+                          {playingId === r.id ? 'Hide recording' : 'Play recording'} · {formatMs(r.audio.durationMs)}
+                        </span>
+                        {r.audio.summary.variation && (
+                          <span className="shrink-0 rounded-full bg-primary-container text-on-primary-container px-gutter-sm py-0.5 text-label-sm">
+                            {VARIATION_LABEL[r.audio.summary.variation]}
+                          </span>
+                        )}
+                      </button>
+                      {playingId === r.id && <RecordingPanel result={{ ...r, audio: r.audio }} />}
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

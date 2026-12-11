@@ -3,6 +3,8 @@
 export const STORAGE_KEYS = {
   results: 'vct.results.v1',
   timer: 'vct.timer.v1',
+  /** True while a voice recording is in progress (to explain a lost recording after reload). */
+  recording: 'vct.recording.v1',
 } as const;
 
 export function readJson<T>(key: string, validate: (value: unknown) => value is T, fallback: T): T {
