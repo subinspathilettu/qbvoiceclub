@@ -8,6 +8,9 @@ import '@fontsource/fira-code/600.css';
 import '@fontsource/fira-code/700.css';
 import './styles/index.css';
 import { App } from './App';
+import { listenForInstallPrompt } from './hooks/useInstall';
+
+listenForInstallPrompt();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

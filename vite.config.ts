@@ -24,7 +24,7 @@ export default defineConfig({
     dropBundledOrtWasm,
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Voice Club — Speech Timer',
         short_name: 'Voice Club',
@@ -34,12 +34,19 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         start_url: './',
-        icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
+        id: './',
+        scope: './',
+        icons: [
+          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
       },
       workbox: {
         // App shell + the small ONNX runtime loader. The speech model and runtime WASM under
         // transcribe/ are cached by transformers.js on first use, so they're not precached here.
-        globPatterns: ['**/*.{js,mjs,css,html,svg,woff2}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
     }),

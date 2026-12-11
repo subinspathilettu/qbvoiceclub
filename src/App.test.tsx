@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { listenForInstallPrompt } from './hooks/useInstall';
 import { STORAGE_KEYS } from './storage/localStore';
 
 function tick(ms: number) {
@@ -149,6 +150,26 @@ describe('App', () => {
     fireEvent.click(btn(/^red\. tap to close/i));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(btn(/stop/i)).toBeEnabled();
+  });
+
+  it('offers the native install prompt in Settings and hides it once installed', async () => {
+    const prompt = vi.fn().mockResolvedValue(undefined);
+    listenForInstallPrompt(); // main.tsx does this at startup
+    render(<App />);
+    const e = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt,
+      userChoice: Promise.resolve({ outcome: 'accepted' as const }),
+    });
+    act(() => {
+      window.dispatchEvent(e);
+    });
+    expect(e.defaultPrevented).toBe(true);
+    fireEvent.click(btn('Settings'));
+    await act(async () => {
+      fireEvent.click(btn('Install'));
+    });
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('region', { name: 'Install app' })).not.toBeInTheDocument();
   });
 
   it('opens the settings sheet with version, contact and copyright', () => {

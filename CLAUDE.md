@@ -22,6 +22,8 @@ src/
   config/members.ts           # member names for the speaker picker (names only, alphabetical)
   config/voice.ts             # recording + voice-analysis thresholds
   config/about.ts             # Settings sheet details (version comes from package.json)
+  domain/install.ts           # pure: installPlatform (installed / prompt / ios / manual)
+  hooks/useInstall.ts         # beforeinstallprompt capture (started in main.tsx) + install()
   domain/timer.ts             # pure: signalFor, formatMs, progressFor, timerReducer
   domain/results.ts           # SpeechResult type + validators
   domain/voice.ts             # pure: rms, detectPitch, downsample (graph data only)
@@ -81,6 +83,8 @@ npm test
 npm run build
 npm run preview
 ```
+
+**Deploy:** Netlify builds from `main` using `netlify.toml` (`npm run build`, publish `dist`). The build needs internet for the model fetch. PWA icons live in `public/` (`pwa-*.png`, `apple-touch-icon.png`), generated from `public/icon.svg`.
 
 **Versioning:** bump the patch version in every commit with `npm version patch --no-git-tag-version` and stage `package.json` + `package-lock.json` in that same commit (1.0.0 → 1.0.1 → …). The Settings sheet shows this version.
 

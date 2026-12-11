@@ -1,23 +1,35 @@
+# Netlify: connect the GitHub repo (branch main); every push redeploys.
 [build]
+  # prebuild fetches the pinned Whisper model into public/transcribe/ (needs internet at build time).
   command = "npm run build"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
 
-# The service worker and manifest must never be cached, so phones pick up new versions.
+# Always revalidate the app shell and service worker so updates roll out.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
 [[headers]]
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
-
 [[headers]]
   for = "/manifest.webmanifest"
   [headers.values]
     Cache-Control = "no-cache"
+    Content-Type = "application/manifest+json"
 
-# Hashed build assets can be cached forever.
+# Content-hashed build files never change.
 [[headers]]
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# Speech model is pinned to a revision; cache for a week.
+[[headers]]
+  for = "/transcribe/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
