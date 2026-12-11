@@ -1,7 +1,7 @@
 # Voice Club Timer — Phase 1 Specification
 
 Internal office mobile web app for the voice club's **Timer** role.
-Phase 1 scope: **speech timing**, plus optional on-device **voice recording** with a loudness/pitch graph (§3.3).
+Phase 1 scope: **speech timing**, plus optional on-device **voice recording** with a loudness/pitch graph (§3.3). No speech scoring or voice statistics are shown.
 
 ---
 
@@ -84,15 +84,14 @@ Reset keeps the speaker name and speech type. No confirmation is asked (per desi
 - The button is **icon only**: grey outline mic = off; **red mic** = on (a pulsing red dot while recording); **crossed-out mic** = no microphone access (permission denied, HTTPS missing or unsupported browser). Tapping the crossed mic explains why and retries. Its accessible name carries the state ("Record audio, on", "Record audio, microphone not available"). While recording, a red **● REC** text tag sits beside the status badge.
 - When armed, recording follows the timer: Start → record, Stop → pause, Resume → resume, **Save** → the clip is saved with the result ("Saved 05:12 with recording for …"), **Reset** / mode switch → discarded. It stays armed for the next speaker.
 - **Live voice graph** (timer card, between dial and pills, only while armed): the last 20 s as loudness bars with a pitch line (log scale, 75–400 Hz).
-- **Recorded Times:** rows with a recording get a "Play recording · mm:ss" bar with the variation label. Expanding it shows the full voice graph (playhead follows playback; tap to seek), a text summary ("Pitch range 6.0 semitones (Some variation) · 3 pauses · average level −22 dB"), audio controls and **Share** (system share sheet with the file, or a download where sharing files isn't supported).
-- **Summary:** pitch range = 10th–90th percentile of voiced samples in semitones: < 4 *Monotone*, 4–8 *Some variation*, ≥ 8 *Varied*; needs ≥ 1 s of voiced speech. A pause is silence ≥ 1.5 s between speech. All thresholds live in `src/config/voice.ts`.
+- **Recorded Times:** rows with a recording get a "Play recording · mm:ss" bar. Expanding it shows the full voice graph (playhead follows playback; tap to seek), audio controls, **Share MP3** (system share sheet; hidden where the device can't share files) and **Download MP3**. Recordings are converted to **MP3** (mono, 24 kHz, 48 kbps, ~2.2 MB per 6 min) in a background worker right after saving and cached; older recordings convert when first opened ("Preparing MP3…"). If a device can't convert, the original recording is offered instead.
 - Mic access needs **HTTPS or localhost**; elsewhere the button is crossed out and explains why. A reload mid-speech loses the in-progress recording ("Recording stopped: the page was reloaded."); the timer itself continues.
 - Deleting a result (or Clear all) deletes its audio.
 
 ## 4. Data & persistence
 
 - Stored in **localStorage**: `vct.results.v1` (results), `vct.timer.v1` (live timer), `vct.recording.v1` (a recording is in progress).
-- Recordings are stored in **IndexedDB** (`vct-audio`, store `clips`, keyed by result id): `{ blob, profile }`, where `profile` is loudness + pitch sampled every 100 ms. Opus/WebM (Chrome) or MP4/AAC (Safari) at 32 kbps (~1.5 MB per 6 min).
+- Recordings are stored in **IndexedDB** (`vct-audio`, store `clips`, keyed by result id): `{ blob, profile, mp3? }`, where `mp3` is the converted copy for sharing and `profile` is loudness + pitch sampled every 100 ms. Opus/WebM (Chrome) or MP4/AAC (Safari) at 32 kbps (~1.5 MB per 6 min).
 - Result shape:
   ```ts
   type SpeechResult = {
@@ -103,7 +102,6 @@ Reset keeps the speaker name and speech type. No confirmation is asked (per desi
     savedAt: string;       // ISO timestamp
     audio?: {              // only when a recording was saved
       mimeType: string; bytes: number; durationMs: number;
-      summary: { pitchRangeSemitones: number | null; variation: 'monotone' | 'some' | 'varied' | null; pauses: number; avgLoudness: number };
     };
   };
   ```
@@ -140,4 +138,4 @@ Other roles (Ah-counter, Grammarian), meeting agenda, configurable speech types,
 - [ ] Timer stays accurate after the screen is locked for 1 minute.
 - [ ] Works offline after first load.
 - [ ] Recording is off on load; when armed it follows Start/Stop/Resume, is saved with the result, and is discarded on Reset.
-- [ ] Live voice graph moves while speaking; the saved graph's playhead follows playback; Share sends the audio file.
+- [ ] Live voice graph moves while speaking; the saved graph's playhead follows playback; Share MP3 / Download MP3 deliver a playable MP3.

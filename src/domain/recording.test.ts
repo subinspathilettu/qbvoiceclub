@@ -15,6 +15,7 @@ describe('extensionFor', () => {
     expect(extensionFor('audio/mp4')).toBe('m4a');
     expect(extensionFor('audio/mp4;codecs=mp4a.40.2')).toBe('m4a');
     expect(extensionFor('audio/webm;codecs=opus')).toBe('webm');
+    expect(extensionFor('audio/mpeg')).toBe('mp3');
   });
 });
 
@@ -32,15 +33,13 @@ describe('audioFileName', () => {
 
 describe('isSpeechResult with audio', () => {
   const base = { id: 'a', speakerName: '', speechType: 'prepared', elapsedMs: 1000, savedAt: '2026-12-11T10:00:00Z' };
-  const summary = { pitchRangeSemitones: 5, variation: 'some', pauses: 2, avgLoudness: 0.1 };
   it('accepts results without audio (old data)', () => {
     expect(isSpeechResult(base)).toBe(true);
   });
   it('accepts valid audio meta', () => {
-    expect(isSpeechResult({ ...base, audio: { mimeType: 'audio/webm', bytes: 10, durationMs: 1000, summary } })).toBe(true);
+    expect(isSpeechResult({ ...base, audio: { mimeType: 'audio/webm', bytes: 10, durationMs: 1000 } })).toBe(true);
   });
   it('rejects malformed audio meta', () => {
     expect(isSpeechResult({ ...base, audio: { mimeType: 'audio/webm' } })).toBe(false);
-    expect(isSpeechResult({ ...base, audio: { mimeType: 'x', bytes: 1, durationMs: 1, summary: { ...summary, variation: 'loud' } } })).toBe(false);
   });
 });

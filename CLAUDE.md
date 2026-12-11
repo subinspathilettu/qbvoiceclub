@@ -12,7 +12,7 @@ Read `SPEC.md` first. It is the source of truth for behavior. If code and spec d
 - Vitest + React Testing Library for tests
 - Package manager: npm
 
-Do not add dependencies without a clear need. State management is React state + context. No Redux/Zustand.
+Do not add dependencies without a clear need. Approved runtime extras: `@breezystack/lamejs` (MP3 encoding, LGPL-3.0; imported **only** in `workers/mp3Encoder.worker.ts` so it stays a separate, replaceable chunk). State management is React state + context. No Redux/Zustand.
 
 ## Project structure
 
@@ -24,8 +24,11 @@ src/
   config/about.ts             # Settings sheet details (version comes from package.json)
   domain/timer.ts             # pure: signalFor, formatMs, progressFor, timerReducer
   domain/results.ts           # SpeechResult type + validators
-  domain/voice.ts             # pure: rms, detectPitch, summarizeProfile, downsample
+  domain/voice.ts             # pure: rms, detectPitch, downsample (graph data only)
   domain/recording.ts         # pure: mime type pick, file names
+  domain/mp3.ts               # pure: PCM → MP3 frames (encoder injected)
+  workers/mp3Encoder.worker.ts # runs lamejs off the main thread
+  hooks/mp3.ts                # ensureMp3(id): decode, encode in worker, cache in IndexedDB
   storage/localStore.ts       # typed, versioned, safe read/write
   storage/audioStore.ts       # recordings in IndexedDB (never throws)
   hooks/TimerContext.tsx      # timer state machine, tick, persistence, fire-once alerts

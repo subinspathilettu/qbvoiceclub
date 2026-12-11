@@ -4,7 +4,7 @@ import { downsample, maxOf, medianOrNull, type VoiceProfile } from '../domain/vo
 
 type VoiceGraphProps = {
   profile: VoiceProfile;
-  /** Accessible description, e.g. the voice summary. */
+  /** Accessible description of the graph. */
   label: string;
   /** Number of columns to draw. */
   buckets?: number;

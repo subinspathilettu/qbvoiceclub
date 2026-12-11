@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { SpeechTypeId } from '../config/speechTypes';
 import { isSpeechResultList, newId, type SpeechResult } from '../domain/results';
-import { summarizeProfile, type VoiceProfile } from '../domain/voice';
+import type { VoiceProfile } from '../domain/voice';
 import { clearClips, deleteClip, putClip } from '../storage/audioStore';
 import { readJson, STORAGE_KEYS, writeJson } from '../storage/localStore';
+import { ensureMp3 } from './mp3';
 
 export type FinishedRecording = { blob: Blob; profile: VoiceProfile; durationMs: number };
 
@@ -46,11 +47,12 @@ export function ResultsProvider({ children }: { children: ReactNode }) {
         mimeType: rec.blob.type,
         bytes: rec.blob.size,
         durationMs: rec.durationMs,
-        summary: summarizeProfile(rec.profile),
       };
       // If the audio can't be stored, drop the meta so the row doesn't offer a missing clip.
       void putClip(entry.id, { blob: rec.blob, profile: rec.profile }).then((ok) => {
         if (!ok) setResults((list) => list.map((r) => (r.id === entry.id ? { ...r, audio: undefined } : r)));
+        // Convert to MP3 in the background so Share is instant later.
+        else void ensureMp3(entry.id);
       });
     }
     setResults((list) => [entry, ...list]);

@@ -8,6 +8,7 @@ export function pickMimeType(isSupported: (mime: string) => boolean): string | n
 }
 
 export function extensionFor(mime: string): string {
+  if (mime.startsWith('audio/mpeg')) return 'mp3';
   return mime.startsWith('audio/mp4') ? 'm4a' : 'webm';
 }
 

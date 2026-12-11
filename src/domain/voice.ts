@@ -9,23 +9,6 @@ export type VoiceProfile = {
   pitchHz: (number | null)[];
 };
 
-export type Variation = 'monotone' | 'some' | 'varied';
-
-export type VoiceSummary = {
-  /** Spread of pitch (10th–90th percentile) in semitones; null when there was too little voiced speech. */
-  pitchRangeSemitones: number | null;
-  variation: Variation | null;
-  pauses: number;
-  /** Mean RMS over non-silent samples, 0–1. */
-  avgLoudness: number;
-};
-
-export const VARIATION_LABEL: Record<Variation, string> = {
-  monotone: 'Monotone',
-  some: 'Some variation',
-  varied: 'Varied',
-};
-
 export function emptyProfile(intervalMs: number = VOICE.sampleIntervalMs): VoiceProfile {
   return { intervalMs, loudness: [], pitchHz: [] };
 }
@@ -84,60 +67,6 @@ export function detectPitch(samples: ArrayLike<number>, sampleRate: number): num
   return sampleRate / (best + shift);
 }
 
-function percentile(sorted: number[], p: number): number {
-  const idx = (sorted.length - 1) * p;
-  const lo = Math.floor(idx);
-  const hi = Math.ceil(idx);
-  return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
-}
-
-export function variationFor(semitones: number): Variation {
-  if (semitones < VOICE.monotoneBelowSemitones) return 'monotone';
-  if (semitones < VOICE.variedFromSemitones) return 'some';
-  return 'varied';
-}
-
-/** Minimum voiced samples (1 s) before a pitch range is meaningful. */
-const MIN_VOICED_MS = 1000;
-
-export function summarizeProfile(profile: VoiceProfile): VoiceSummary {
-  const voiced = profile.pitchHz.filter((p): p is number => p !== null).sort((a, b) => a - b);
-  let pitchRangeSemitones: number | null = null;
-  if (voiced.length * profile.intervalMs >= MIN_VOICED_MS) {
-    const low = percentile(voiced, 0.1);
-    const high = percentile(voiced, 0.9);
-    pitchRangeSemitones = Math.round(12 * Math.log2(high / low) * 10) / 10;
-  }
-
-  const pauseSamples = Math.ceil(VOICE.pauseMs / profile.intervalMs);
-  let pauses = 0;
-  let run = 0;
-  let spoken = false;
-  let loudSum = 0;
-  let loudCount = 0;
-  for (const level of profile.loudness) {
-    if (level < VOICE.silenceRms) {
-      run++;
-      // Count a pause once, only between speech (not leading silence).
-      if (run === pauseSamples && spoken) pauses++;
-    } else {
-      run = 0;
-      spoken = true;
-      loudSum += level;
-      loudCount++;
-    }
-  }
-  // Trailing silence after the speech ended is not a pause.
-  if (run >= pauseSamples && spoken && pauses > 0) pauses--;
-
-  return {
-    pitchRangeSemitones,
-    variation: pitchRangeSemitones === null ? null : variationFor(pitchRangeSemitones),
-    pauses,
-    avgLoudness: loudCount ? loudSum / loudCount : 0,
-  };
-}
-
 /** Reduce a series to at most `buckets` values, combining each bucket with `pick`. */
 export function downsample<T, R>(values: T[], buckets: number, pick: (bucket: T[]) => R): R[] {
   if (values.length <= buckets) return values.map((v) => pick([v]));
@@ -171,12 +100,3 @@ export function isVoiceProfile(value: unknown): value is VoiceProfile {
   );
 }
 
-/** Plain-text summary for screen readers and the caption under the saved graph. */
-export function describeSummary(s: VoiceSummary): string {
-  const parts: string[] = [];
-  if (s.pitchRangeSemitones === null || s.variation === null) parts.push('Not enough speech to measure pitch');
-  else parts.push(`Pitch range ${s.pitchRangeSemitones.toFixed(1)} semitones (${VARIATION_LABEL[s.variation]})`);
-  parts.push(s.pauses === 1 ? '1 pause' : `${s.pauses} pauses`);
-  if (s.avgLoudness > 0) parts.push(`average level ${Math.round(20 * Math.log10(s.avgLoudness))} dB`);
-  return parts.join(' · ');
-}

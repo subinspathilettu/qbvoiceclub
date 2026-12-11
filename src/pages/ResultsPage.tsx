@@ -5,7 +5,6 @@ import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { RecordingPanel } from '../components/RecordingPanel';
 import { SpeakerPicker } from '../components/SpeakerPicker';
-import { VARIATION_LABEL } from '../domain/voice';
 import { useResults } from '../hooks/ResultsContext';
 
 const CONFIRM_WINDOW_MS = 3000;
@@ -123,11 +122,6 @@ export function ResultsPage() {
                         <span className="flex-1 min-w-0 truncate">
                           {playingId === r.id ? 'Hide recording' : 'Play recording'} · {formatMs(r.audio.durationMs)}
                         </span>
-                        {r.audio.summary.variation && (
-                          <span className="shrink-0 rounded-full bg-primary-container text-on-primary-container px-gutter-sm py-0.5 text-label-sm">
-                            {VARIATION_LABEL[r.audio.summary.variation]}
-                          </span>
-                        )}
                       </button>
                       {playingId === r.id && <RecordingPanel result={{ ...r, audio: r.audio }} />}
                     </>

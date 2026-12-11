@@ -7,15 +7,10 @@ export const VOICE = {
   /** Speaking-voice pitch band. */
   minPitchHz: 75,
   maxPitchHz: 400,
-  /** RMS below this counts as silence (no pitch, counts toward pauses). */
+  /** RMS below this counts as silence (no pitch). */
   silenceRms: 0.01,
   /** Autocorrelation clarity (0–1) needed to trust a pitch reading. */
   minClarity: 0.85,
-  /** Silence at least this long counts as a pause. */
-  pauseMs: 1500,
-  /** Pitch-range labels (semitones between 10th and 90th percentile of voiced frames). */
-  monotoneBelowSemitones: 4,
-  variedFromSemitones: 8,
   /** Seconds shown in the live graph. */
   liveWindowSec: 20,
   /** MediaRecorder audio bitrate (~1.5 MB per 6 min). */

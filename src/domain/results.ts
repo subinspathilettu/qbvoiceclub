@@ -1,6 +1,5 @@
 import { isSpeechTypeId, type SpeechTypeId } from '../config/speechTypes';
 import { isRecord } from '../storage/localStore';
-import type { VoiceSummary } from './voice';
 
 export type SpeechResult = {
   id: string;
@@ -18,26 +17,14 @@ export type AudioMeta = {
   mimeType: string;
   bytes: number;
   durationMs: number;
-  summary: VoiceSummary;
 };
-
-function isVoiceSummary(value: unknown): value is VoiceSummary {
-  return (
-    isRecord(value) &&
-    (value.pitchRangeSemitones === null || typeof value.pitchRangeSemitones === 'number') &&
-    (value.variation === null || value.variation === 'monotone' || value.variation === 'some' || value.variation === 'varied') &&
-    typeof value.pauses === 'number' &&
-    typeof value.avgLoudness === 'number'
-  );
-}
 
 function isAudioMeta(value: unknown): value is AudioMeta {
   return (
     isRecord(value) &&
     typeof value.mimeType === 'string' &&
     typeof value.bytes === 'number' &&
-    typeof value.durationMs === 'number' &&
-    isVoiceSummary(value.summary)
+    typeof value.durationMs === 'number'
   );
 }
 
