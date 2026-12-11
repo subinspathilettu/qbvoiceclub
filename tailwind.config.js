@@ -1,0 +1,65 @@
+import forms from '@tailwindcss/forms';
+
+/** Design tokens ported from the Voice Club design (light theme). */
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        'signal-green': '#16A34A',
+        'signal-green-container': '#DCFCE7',
+        'on-signal-green-container': '#14532D',
+        'signal-orange': '#EA580C',
+        'signal-orange-container': '#FFEDD5',
+        'on-signal-orange-container': '#7C2D12',
+        'signal-red': '#DC2626',
+        'on-signal-red': '#FFFFFF',
+        'signal-red-container': '#FEE2E2',
+        'on-signal-red-container': '#7F1D1D',
+        primary: '#0F766E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#CCFBF1',
+        'on-primary-container': '#134E4A',
+        secondary: '#B45309',
+        'on-secondary': '#FFFFFF',
+        surface: '#F6F8F8',
+        'surface-lowest': '#FFFFFF',
+        'surface-low': '#F1F5F9',
+        'surface-container': '#E8EEF2',
+        'on-surface': '#0F172A',
+        'on-surface-variant': '#475569',
+        'outline-variant': '#E2E8F0',
+        error: '#DC2626',
+      },
+      borderRadius: { sm: '8px', DEFAULT: '12px', md: '16px', lg: '20px', xl: '24px', full: '9999px' },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        timer: ['"Fira Code"', 'monospace'],
+        mono: ['"Fira Code"', 'monospace'],
+        body: ['Inter', 'system-ui', 'sans-serif'],
+      },
+      fontSize: {
+        'timer-hero': ['56px', { lineHeight: '64px', letterSpacing: '-1px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: { 'state-change': '120ms', 'signal-shift': '250ms' },
+      transitionTimingFunction: { 'state-change': 'ease-out', 'signal-shift': 'cubic-bezier(0.2, 0, 0, 1)' },
+    },
+  },
+  plugins: [forms],
+};
