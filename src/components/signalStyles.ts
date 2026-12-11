@@ -19,3 +19,18 @@ export const SIGNAL_LABEL: Record<Exclude<Signal, 'none'>, string> = {
   orange: 'Orange · Warning',
   red: 'Red · Time Up',
 };
+
+/** Full-screen signal card background. */
+export const CARD_BG_CLASS: Record<Signal, string> = {
+  none: 'bg-surface-container',
+  green: 'bg-signal-green',
+  orange: 'bg-signal-orange',
+  red: 'bg-signal-red',
+};
+
+export const SIGNAL_WORD: Record<Signal, string> = {
+  none: 'No signal',
+  green: 'Green',
+  orange: 'Orange',
+  red: 'Red',
+};

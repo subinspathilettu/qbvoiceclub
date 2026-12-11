@@ -5,6 +5,7 @@ import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
 import { ModeTabs } from '../components/ModeTabs';
 import { SpeakerPicker } from '../components/SpeakerPicker';
+import { SignalCard } from '../components/SignalCard';
 import { SIGNAL_LABEL } from '../components/signalStyles';
 import { ThresholdPills } from '../components/ThresholdPills';
 import { TimerDial } from '../components/TimerDial';
@@ -20,6 +21,7 @@ export function TimerPage() {
   const { addResult } = useResults();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [cardOpen, setCardOpen] = useState(false);
 
   const type = SPEECH_TYPES[state.speechType];
   const isRunning = state.status === 'running';
@@ -120,15 +122,27 @@ export function TimerPage() {
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={!canSave}
-            className={`${BTN} w-full min-h-[48px] ${canSave ? `bg-secondary text-on-secondary ${BTN_ACTIVE}` : BTN_DISABLED}`}
-          >
-            <Icon name="bookmark" />
-            Save to Recorded Times
-          </button>
+          <div className="grid grid-cols-[1fr_auto] gap-gutter-sm">
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={!canSave}
+              className={`${BTN} min-h-[48px] ${canSave ? `bg-secondary text-on-secondary ${BTN_ACTIVE}` : BTN_DISABLED}`}
+            >
+              <Icon name="bookmark" />
+              Save to Recorded Times
+            </button>
+            <button
+              type="button"
+              onClick={() => setCardOpen(true)}
+              aria-haspopup="dialog"
+              aria-label="Show color card"
+              className={`${BTN} min-h-[48px] bg-primary-container text-on-primary-container ${BTN_ACTIVE}`}
+            >
+              <Icon name="fullscreen" />
+              Card
+            </button>
+          </div>
 
           <p
             aria-live="polite"
@@ -140,6 +154,8 @@ export function TimerPage() {
           </p>
         </section>
       </main>
+
+      {cardOpen && <SignalCard signal={signal} onClose={() => setCardOpen(false)} />}
 
       {pickerOpen && (
         <SpeakerPicker selected={state.speakerName} onSelect={setSpeaker} onClose={() => setPickerOpen(false)} />

@@ -36,10 +36,16 @@ Top to bottom:
 2. **Mode tabs** (pill segmented control): Prepared Speech / Table Topic. The other tab is disabled while running; switching while stopped resets the clock.
 3. **Timer card:** circular progress ring (fills toward red, colored by signal), status badge (`Ready` / `Running` / `Paused` / `Green · Target` / `Orange · Warning` / `Red · Time Up`), `mm:ss` digits, mode label, and three threshold pills.
 4. **Speaker pill:** "Select speaker (optional)" or "Speaker: <name>". Opens the Select Speaker sheet.
-5. **Controls:** `Start` (`Resume` when paused), `Stop`, `Reset`; full-width `Save to Recorded Times`; save feedback message.
+5. **Controls:** `Start` (`Resume` when paused), `Stop`, `Reset`; `Save to Recorded Times` with a `Card` button beside it; save feedback message.
 6. **Bottom nav:** Timer | Recorded Times.
 
-**Signal display:** the color shows on the ring and the badge (not full-screen). The badge always carries a text label, so color is never the only cue.
+**Signal display:** by default the color shows on the ring and the badge. The badge always carries a text label, so color is never the only cue.
+
+**Color card** (`Card` button, always available in every state):
+- Tapping `Card` opens a full-screen card in the current stage's color (neutral grey before green). It covers every other element, bottom nav included.
+- While open, the card follows the live stage: it changes from green to orange to red as each threshold is reached.
+- It shows only the stage name ("NO SIGNAL" / "GREEN" / "ORANGE" / "RED") on a contrasting pill, plus a "Tap to close" hint. It shows no digits.
+- Tapping anywhere on the card closes it. The timer keeps running underneath.
 
 **Control behavior:**
 
@@ -106,6 +112,7 @@ Other roles (Ah-counter, Grammarian), meeting agenda, configurable speech types,
 - [ ] Prepared Speech turns green at 4:00, orange at 5:00, red at 6:00.
 - [ ] Table Topic turns green at 1:00, orange at 1:30, red at 2:00.
 - [ ] Vibration + beep fire once at each change.
+- [ ] `Card` shows a full-screen card in the current stage's color that updates live; tapping it closes it.
 - [ ] Start / Stop / Reset / Save behave per the table in §3.1.
 - [ ] Speaker can be picked from the member list before saving and changed in Results; no selection shows "Guest Speaker".
 - [ ] Results persist across refresh; Clear all empties the list.

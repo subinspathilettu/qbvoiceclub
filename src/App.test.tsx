@@ -125,4 +125,29 @@ describe('App', () => {
     fireEvent.click(btn('Tap again to clear all'));
     expect(screen.getByText('No speeches timed yet.')).toBeInTheDocument();
   });
+  it('opens a full-screen color card that follows the current stage', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Table Topic' }));
+
+    // Available before any signal: neutral card.
+    fireEvent.click(btn('Show color card'));
+    expect(screen.getByRole('dialog', { name: 'Color card' })).toBeInTheDocument();
+    fireEvent.click(btn(/no signal\. tap to close/i));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(btn(/start/i));
+    tick(60_000);
+    fireEvent.click(btn('Show color card'));
+    expect(btn(/^green\. tap to close/i)).toBeInTheDocument();
+
+    // The open card changes color as the timer reaches the next stages.
+    tick(30_000);
+    expect(btn(/^orange\. tap to close/i)).toBeInTheDocument();
+    tick(30_000);
+    expect(btn(/^red\. tap to close/i)).toBeInTheDocument();
+
+    fireEvent.click(btn(/^red\. tap to close/i));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(btn(/stop/i)).toBeEnabled();
+  });
 });
