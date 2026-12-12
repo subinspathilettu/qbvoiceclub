@@ -3,6 +3,7 @@ import { DEFAULT_SPEAKER_NAME, SPEECH_TYPES, type SpeechTypeId } from '../config
 import { audioStage } from '../domain/recording';
 import { formatMs, progressFor } from '../domain/timer';
 import { AppHeader } from '../components/AppHeader';
+import { AudioStatus } from '../components/AudioStatus';
 import { Icon } from '../components/Icon';
 import { ModeTabs } from '../components/ModeTabs';
 import { RecordButton } from '../components/RecordButton';
@@ -88,7 +89,6 @@ export function TimerPage() {
               badgeText={badgeText}
               time={time}
               modeLabel={type.label}
-              audio={audioStage(recorder.status, recorder.mic)}
             />
             <RecordButton
               status={recorder.status}
@@ -111,6 +111,7 @@ export function TimerPage() {
               />
             </button>
           </div>
+          <AudioStatus stage={audioStage(recorder.status, recorder.mic)} />
           {recorderOn && (
             <VoiceGraph
               profile={recorder.liveProfile}

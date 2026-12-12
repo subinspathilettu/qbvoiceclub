@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { listenForInstallPrompt } from './hooks/useInstall';
+import { setUpdateReady } from './hooks/useUpdate';
 import { STORAGE_KEYS } from './storage/localStore';
 
 function tick(ms: number) {
@@ -150,6 +151,24 @@ describe('App', () => {
     fireEvent.click(btn(/^red\. tap to close/i));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(btn(/stop/i)).toBeEnabled();
+  });
+
+  it('offers a waiting update only while no speech is in progress', () => {
+    const apply = vi.fn();
+    render(<App />);
+    act(() => setUpdateReady(apply));
+    expect(screen.getByText('New version available')).toBeInTheDocument();
+
+    fireEvent.click(btn(/start/i));
+    expect(screen.queryByText('New version available')).not.toBeInTheDocument();
+    tick(1_000);
+    fireEvent.click(btn(/stop/i));
+    expect(screen.queryByText('New version available')).not.toBeInTheDocument();
+    fireEvent.click(btn(/reset/i));
+
+    fireEvent.click(btn('Reload'));
+    expect(apply).toHaveBeenCalledTimes(1);
+    act(() => setUpdateReady(null));
   });
 
   it('offers the native install prompt in Settings and hides it once installed', async () => {

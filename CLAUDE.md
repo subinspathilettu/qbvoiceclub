@@ -22,7 +22,8 @@ src/
   config/members.ts           # member names for the speaker picker (names only, alphabetical)
   config/voice.ts             # recording + voice-analysis thresholds
   config/about.ts             # Settings sheet details (version comes from package.json)
-  domain/install.ts           # pure: installPlatform (installed / prompt / ios / manual)
+  domain/install.ts           # pure: installPlatform (installed / prompt / ios-safari / ios-browser / ios-inapp / manual)
+  pwa/registerUpdates.ts      # SW registration (main.tsx only) → hooks/useUpdate store → UpdateNotice
   hooks/useInstall.ts         # beforeinstallprompt capture (started in main.tsx) + install()
   domain/timer.ts             # pure: signalFor, formatMs, progressFor, timerReducer
   domain/results.ts           # SpeechResult type + validators
@@ -41,7 +42,7 @@ src/
   hooks/ResultsContext.tsx    # recorded times list (add/rename/remove/clear) + clip cleanup
   hooks/RecorderContext.tsx   # mic + MediaRecorder following the timer, live voice profile
   hooks/alerts.ts             # vibration + Web Audio beeps
-  components/                 # Icon, AppHeader, BottomNav, ModeTabs, TimerDial, ThresholdPills, SpeakerPicker,
+  components/                 # Icon, AppHeader, BottomNav, UpdateNotice, InstallCard, AudioStatus, ModeTabs, TimerDial, ThresholdPills, SpeakerPicker,
                               # RecordButton, VoiceGraph, RecordingPanel, SettingsSheet, SignalCard
   pages/TimerPage.tsx, pages/ResultsPage.tsx
 ```

@@ -23,7 +23,8 @@ export default defineConfig({
     react(),
     dropBundledOrtWasm,
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new version waits until the user taps Reload in the UpdateNotice (src/pwa/registerUpdates.ts).
+      registerType: 'prompt',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Voice Club — Speech Timer',

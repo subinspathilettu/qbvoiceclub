@@ -1,5 +1,6 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { BottomNav } from './components/BottomNav';
+import { UpdateNotice } from './components/UpdateNotice';
 import { RecorderProvider } from './hooks/RecorderContext';
 import { ResultsProvider } from './hooks/ResultsContext';
 import { TimerProvider } from './hooks/TimerContext';
@@ -13,6 +14,7 @@ export function App() {
         <RecorderProvider>
           <HashRouter>
             <div className="min-h-dvh w-full max-w-md mx-auto flex flex-col pb-28">
+              <UpdateNotice />
               <Routes>
                 <Route path="/" element={<TimerPage />} />
                 <Route path="/results" element={<ResultsPage />} />
