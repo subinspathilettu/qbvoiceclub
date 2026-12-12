@@ -12,6 +12,31 @@ export function extensionFor(mime: string): string {
   return mime.startsWith('audio/mp4') ? 'm4a' : 'webm';
 }
 
+export type RecorderStatus = 'off' | 'arming' | 'armed' | 'recording' | 'paused';
+/** Microphone access: 'pending' until the first tap on the record button asks for it. */
+export type MicPermission = 'pending' | 'granted' | 'denied' | 'unsupported';
+
+export type AudioStageTone = 'muted' | 'ready' | 'live';
+export type AudioStage = { label: string; tone: AudioStageTone };
+
+/** Text for the audio status label on the timer dial. */
+export function audioStage(status: RecorderStatus, mic: MicPermission): AudioStage {
+  if (mic === 'unsupported') return { label: 'No mic', tone: 'muted' };
+  if (mic === 'denied' && status === 'off') return { label: 'Mic blocked', tone: 'muted' };
+  switch (status) {
+    case 'off':
+      return { label: 'Audio off', tone: 'muted' };
+    case 'arming':
+      return { label: 'Connecting mic…', tone: 'muted' };
+    case 'armed':
+      return { label: 'Audio ready', tone: 'ready' };
+    case 'recording':
+      return { label: 'Recording', tone: 'live' };
+    case 'paused':
+      return { label: 'Rec paused', tone: 'ready' };
+  }
+}
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** e.g. `voice-club_jane-doe_2026-12-11_1405.webm` (local time). */

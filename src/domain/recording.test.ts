@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { audioFileName, extensionFor, pickMimeType } from './recording';
+import { audioFileName, audioStage, extensionFor, pickMimeType } from './recording';
 import { isSpeechResult } from './results';
 
 describe('pickMimeType', () => {
@@ -41,5 +41,21 @@ describe('isSpeechResult with audio', () => {
   });
   it('rejects malformed audio meta', () => {
     expect(isSpeechResult({ ...base, audio: { mimeType: 'audio/webm' } })).toBe(false);
+  });
+});
+
+describe('audioStage', () => {
+  it('labels each recorder state', () => {
+    expect(audioStage('off', 'pending')).toEqual({ label: 'Audio off', tone: 'muted' });
+    expect(audioStage('off', 'granted')).toEqual({ label: 'Audio off', tone: 'muted' });
+    expect(audioStage('arming', 'pending')).toEqual({ label: 'Connecting mic…', tone: 'muted' });
+    expect(audioStage('armed', 'granted')).toEqual({ label: 'Audio ready', tone: 'ready' });
+    expect(audioStage('recording', 'granted')).toEqual({ label: 'Recording', tone: 'live' });
+    expect(audioStage('paused', 'granted')).toEqual({ label: 'Rec paused', tone: 'ready' });
+  });
+
+  it('reports a blocked or missing microphone', () => {
+    expect(audioStage('off', 'denied')).toEqual({ label: 'Mic blocked', tone: 'muted' });
+    expect(audioStage('off', 'unsupported')).toEqual({ label: 'No mic', tone: 'muted' });
   });
 });

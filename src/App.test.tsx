@@ -222,9 +222,13 @@ describe('App', () => {
       Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia }, configurable: true });
       vi.stubGlobal('MediaRecorder', FakeRecorder);
     });
-    afterEach(() => vi.unstubAllGlobals());
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, 'permissions');
+    });
 
     const recordBtn = () => btn(/^record audio/i);
+    const audioLabel = () => screen.getByTestId('audio-stage');
 
     async function arm() {
       await act(async () => {
@@ -237,19 +241,22 @@ describe('App', () => {
       await act(async () => {
         render(<App />);
       });
-      // Permission is asked on load, but recording stays off.
-      expect(getUserMedia).toHaveBeenCalledTimes(1);
+      // Nothing is asked on load; the first tap on the record button asks for the mic.
+      expect(getUserMedia).not.toHaveBeenCalled();
       expect(recordBtn()).toHaveAttribute('aria-pressed', 'false');
       expect(recordBtn()).toHaveAccessibleName('Record audio');
+      expect(audioLabel()).toHaveTextContent('Audio off');
       await arm();
-      expect(getUserMedia).toHaveBeenCalledTimes(2);
+      expect(getUserMedia).toHaveBeenCalledTimes(1);
       expect(recordBtn()).toHaveAccessibleName('Record audio, on');
+      expect(audioLabel()).toHaveTextContent('Audio ready');
 
       fireEvent.click(btn(/start/i));
       expect(recordBtn()).toBeDisabled();
-      expect(screen.getByText('REC')).toBeInTheDocument();
+      expect(audioLabel()).toHaveTextContent('Recording');
       tick(2_000);
       fireEvent.click(btn(/stop/i));
+      expect(audioLabel()).toHaveTextContent('Rec paused');
       fireEvent.click(btn(/resume/i));
       tick(1_000);
       fireEvent.click(btn(/stop/i));
@@ -278,11 +285,27 @@ describe('App', () => {
       expect(calls.at(-1)).toBe('start');
     });
 
-    it('shows a crossed mic when permission is denied on load', async () => {
+    it('shows a crossed mic when the tap is refused', async () => {
       getUserMedia.mockRejectedValue(new Error('denied'));
+      render(<App />);
+      expect(recordBtn()).toHaveAccessibleName('Record audio');
+      await act(async () => {
+        fireEvent.click(recordBtn());
+      });
+      expect(recordBtn()).toHaveAccessibleName('Record audio, microphone not available');
+      expect(recordBtn()).toHaveAttribute('aria-pressed', 'false');
+      expect(audioLabel()).toHaveTextContent('Mic blocked');
+      expect(screen.getByText(/microphone is blocked/i)).toBeInTheDocument();
+    });
+
+    it('shows a crossed mic on load when the mic was blocked earlier, without prompting', async () => {
+      getUserMedia.mockRejectedValue(new Error('denied'));
+      const query = vi.fn().mockResolvedValue({ state: 'denied', addEventListener: vi.fn(), removeEventListener: vi.fn() });
+      Object.defineProperty(navigator, 'permissions', { value: { query }, configurable: true });
       await act(async () => {
         render(<App />);
       });
+      expect(getUserMedia).not.toHaveBeenCalled();
       expect(recordBtn()).toHaveAccessibleName('Record audio, microphone not available');
       await act(async () => {
         fireEvent.click(recordBtn());
@@ -296,6 +319,7 @@ describe('App', () => {
       render(<App />);
       expect(getUserMedia).not.toHaveBeenCalled();
       expect(recordBtn()).toHaveAccessibleName('Record audio, microphone not available');
+      expect(audioLabel()).toHaveTextContent('No mic');
       fireEvent.click(recordBtn());
       expect(recordBtn()).toHaveAttribute('aria-pressed', 'false');
       expect(screen.getByText(/needs https/i)).toBeInTheDocument();

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DEFAULT_SPEAKER_NAME, SPEECH_TYPES, type SpeechTypeId } from '../config/speechTypes';
+import { audioStage } from '../domain/recording';
 import { formatMs, progressFor } from '../domain/timer';
 import { AppHeader } from '../components/AppHeader';
 import { Icon } from '../components/Icon';
@@ -87,7 +88,7 @@ export function TimerPage() {
               badgeText={badgeText}
               time={time}
               modeLabel={type.label}
-              recording={recorder.status === 'recording'}
+              audio={audioStage(recorder.status, recorder.mic)}
             />
             <RecordButton
               status={recorder.status}

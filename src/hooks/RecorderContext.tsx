@@ -1,15 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { VOICE } from '../config/voice';
-import { pickMimeType } from '../domain/recording';
+import { pickMimeType, type MicPermission, type RecorderStatus } from '../domain/recording';
 import { detectPitch, emptyProfile, rms, type VoiceProfile } from '../domain/voice';
 import { readJson, STORAGE_KEYS, writeJson } from '../storage/localStore';
 import { getAudioContext } from './alerts';
 import type { FinishedRecording } from './ResultsContext';
 import { useTimer } from './TimerContext';
 
-export type RecorderStatus = 'off' | 'arming' | 'armed' | 'recording' | 'paused';
-/** Microphone access, asked for once when the app loads. */
-export type MicPermission = 'pending' | 'granted' | 'denied' | 'unsupported';
+export type { MicPermission, RecorderStatus };
 
 type RecorderApi = {
   status: RecorderStatus;
@@ -65,30 +63,24 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
     // Mount only: `status` here is the state restored from storage.
   }, []);
 
-  // Ask for the microphone as soon as the app loads, then release it straight away:
-  // recording stays off until the record button is tapped, but that tap won't prompt.
+  // The microphone is only asked for when the record button is tapped. Here we just read the
+  // current permission (no prompt) so an earlier "block" shows as a crossed mic straight away,
+  // and follow later changes made in the browser's site settings, where supported.
   useEffect(() => {
     if (unsupportedReason()) return;
     let cancelled = false;
-    navigator.mediaDevices
-      .getUserMedia({ audio: true })
-      .then((stream) => {
-        stream.getTracks().forEach((t) => t.stop());
-        if (!cancelled) setMic('granted');
-      })
-      .catch(() => {
-        if (!cancelled) setMic('denied');
-      });
-    // Follow later changes made in the browser's site settings, where supported.
     let perm: PermissionStatus | null = null;
     const onChange = () => {
       if (perm?.state === 'granted') setMic('granted');
       else if (perm?.state === 'denied') setMic('denied');
+      else if (perm?.state === 'prompt') setMic('pending');
     };
     navigator.permissions
       ?.query({ name: 'microphone' as PermissionName })
       .then((p) => {
+        if (cancelled) return;
         perm = p;
+        onChange();
         p.addEventListener('change', onChange);
       })
       .catch(() => undefined);
