@@ -166,7 +166,7 @@ describe('App', () => {
     expect(e.defaultPrevented).toBe(true);
     fireEvent.click(btn('Settings'));
     await act(async () => {
-      fireEvent.click(btn('Install'));
+      fireEvent.click(btn('Install app'));
     });
     expect(prompt).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('region', { name: 'Install app' })).not.toBeInTheDocument();

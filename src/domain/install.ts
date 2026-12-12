@@ -4,12 +4,19 @@ export type InstallPlatform =
   | 'installed'
   /** The browser offered a native install prompt (Android/desktop Chrome, Edge). */
   | 'prompt'
-  /** iPhone/iPad: install via Share → Add to Home Screen. */
-  | 'ios'
+  /** iPhone/iPad Safari: Share → Add to Home Screen. */
+  | 'ios-safari'
+  /** iPhone/iPad Chrome, Firefox, Edge…: their own Share → Add to Home Screen (iOS 16.4+). */
+  | 'ios-browser'
+  /** iPhone/iPad in-app browser (Instagram, Facebook, LinkedIn…): can't install, open in Safari first. */
+  | 'ios-inapp'
   /** Other browsers: use the browser's own menu. */
   | 'manual';
 
 type Env = { userAgent: string; maxTouchPoints: number; standalone: boolean; hasPrompt: boolean };
+
+const IOS_IN_APP = /FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|Line\/|MicroMessenger|Twitter|Snapchat|GSA\//;
+const IOS_OTHER_BROWSER = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|DuckDuckGo|YaBrowser/;
 
 export function isIos(userAgent: string, maxTouchPoints: number): boolean {
   // iPadOS reports a desktop Mac user agent; touch support gives it away.
@@ -19,6 +26,10 @@ export function isIos(userAgent: string, maxTouchPoints: number): boolean {
 export function installPlatform({ userAgent, maxTouchPoints, standalone, hasPrompt }: Env): InstallPlatform {
   if (standalone) return 'installed';
   if (hasPrompt) return 'prompt';
-  if (isIos(userAgent, maxTouchPoints)) return 'ios';
+  if (isIos(userAgent, maxTouchPoints)) {
+    if (IOS_IN_APP.test(userAgent)) return 'ios-inapp';
+    if (IOS_OTHER_BROWSER.test(userAgent)) return 'ios-browser';
+    return 'ios-safari';
+  }
   return 'manual';
 }

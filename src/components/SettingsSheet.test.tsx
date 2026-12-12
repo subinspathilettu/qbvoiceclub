@@ -11,8 +11,18 @@ describe('SettingsSheet install section', () => {
     vi.stubGlobal('navigator', { ...navigator, userAgent: IPHONE, maxTouchPoints: 5 });
     render(<SettingsSheet onClose={() => {}} />);
     const section = screen.getByRole('region', { name: 'Install app' });
-    expect(section).toHaveTextContent('Tap Share, then Add to Home Screen.');
-    expect(screen.queryByRole('button', { name: 'Install' })).not.toBeInTheDocument();
+    expect(section).toHaveTextContent('Tap Share');
+    expect(section).toHaveTextContent('Add to Home Screen');
+    expect(section).toHaveTextContent('Open this page in Safari');
+    expect(screen.queryByRole('button', { name: 'Install app' })).not.toBeInTheDocument();
+  });
+
+  it('sends iPhone in-app browsers to Safari', () => {
+    vi.stubGlobal('navigator', { ...navigator, userAgent: `${IPHONE} Instagram 357.0.0.25.101`, maxTouchPoints: 5 });
+    render(<SettingsSheet onClose={() => {}} />);
+    const section = screen.getByRole('region', { name: 'Install app' });
+    expect(section).toHaveTextContent('Open in Safari');
+    expect(section).toHaveTextContent('can’t add apps');
   });
 
   it('is hidden when already running as an installed app', () => {
@@ -23,6 +33,6 @@ describe('SettingsSheet install section', () => {
 
   it('points other browsers to their menu', () => {
     render(<SettingsSheet onClose={() => {}} />);
-    expect(screen.getByRole('region', { name: 'Install app' })).toHaveTextContent('Use your browser’s menu');
+    expect(screen.getByRole('region', { name: 'Install app' })).toHaveTextContent('Open your browser menu');
   });
 });

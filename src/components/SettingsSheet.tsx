@@ -1,7 +1,7 @@
 import { useEffect, useId, type ReactNode } from 'react';
 import { ABOUT } from '../config/about';
-import { useInstall } from '../hooks/useInstall';
 import { Icon } from './Icon';
+import { InstallCard } from './InstallCard';
 
 type SettingsSheetProps = { onClose: () => void };
 
@@ -27,7 +27,7 @@ export function SettingsSheet({ onClose }: SettingsSheetProps) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-t-xl bg-surface-lowest pt-gutter-lg pb-[max(24px,env(safe-area-inset-bottom))] flex flex-col gap-gutter-md shadow-lg">
+      <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-t-xl bg-surface-lowest pt-gutter-lg pb-[max(24px,env(safe-area-inset-bottom))] flex flex-col gap-gutter-md shadow-lg">
         <div className="flex items-center justify-between px-gutter-lg">
           <h2 id={titleId} className="text-headline-md text-on-surface">
             Settings
@@ -42,7 +42,7 @@ export function SettingsSheet({ onClose }: SettingsSheetProps) {
           </button>
         </div>
 
-        <InstallSection />
+        <InstallCard />
 
         <dl className="mx-gutter-lg rounded bg-surface-low divide-y divide-on-surface/10">
           <Row label="Version">
@@ -78,40 +78,5 @@ function Row({ label, children }: RowProps) {
       <dt className="text-label-lg text-on-surface-variant">{label}</dt>
       <dd className="text-body-md text-on-surface min-w-0 break-all">{children}</dd>
     </div>
-  );
-}
-
-/** "Install app": native prompt where the browser offers one, otherwise platform steps. Hidden once installed. */
-function InstallSection() {
-  const { platform, install } = useInstall();
-  if (platform === 'installed') return null;
-  return (
-    <section aria-label="Install app" className="mx-gutter-lg flex items-center gap-gutter-md rounded bg-primary-container text-on-primary-container px-gutter-md py-gutter-sm min-h-[56px]">
-      <span className="shrink-0">
-        <Icon name="download" />
-      </span>
-      <div className="flex-1 min-w-0">
-        <p className="text-label-lg">Install app</p>
-        <p className="text-body-sm">
-          {platform === 'prompt' && 'Add Voice Club to your home screen. Works offline.'}
-          {platform === 'ios' && (
-            <>
-              Tap <Icon name="iosShare" className="inline w-4 h-4 align-text-bottom" /> <strong>Share</strong>, then{' '}
-              <strong>Add to Home Screen</strong>.
-            </>
-          )}
-          {platform === 'manual' && 'Use your browser’s menu: Install app or Add to Home screen.'}
-        </p>
-      </div>
-      {platform === 'prompt' && (
-        <button
-          type="button"
-          onClick={install}
-          className="shrink-0 inline-flex items-center justify-center min-h-[48px] rounded-full px-gutter-md bg-primary text-on-primary text-label-lg"
-        >
-          Install
-        </button>
-      )}
-    </section>
   );
 }

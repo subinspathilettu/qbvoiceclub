@@ -5,6 +5,9 @@ const UA = {
   androidChrome: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',
   iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
   ipadDesktop: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15',
+  iphoneChrome: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1',
+  iphoneInstagram: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 357.0.0.25.101 (iPhone15,2; iOS 18_1; en_US)',
+  iphoneFacebook: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/490.0.0.38.109]',
   firefox: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0',
 };
 
@@ -33,9 +36,14 @@ describe('installPlatform', () => {
   it('uses the native prompt when the browser offered one', () => {
     expect(installPlatform(env(UA.androidChrome, { hasPrompt: true }))).toBe('prompt');
   });
-  it('shows iOS steps on iPhone and iPad', () => {
-    expect(installPlatform(env(UA.iphone, { maxTouchPoints: 5 }))).toBe('ios');
-    expect(installPlatform(env(UA.ipadDesktop, { maxTouchPoints: 5 }))).toBe('ios');
+  it('shows Safari steps on iPhone and iPad Safari', () => {
+    expect(installPlatform(env(UA.iphone, { maxTouchPoints: 5 }))).toBe('ios-safari');
+    expect(installPlatform(env(UA.ipadDesktop, { maxTouchPoints: 5 }))).toBe('ios-safari');
+  });
+  it('tells other iOS browsers apart from in-app browsers', () => {
+    expect(installPlatform(env(UA.iphoneChrome, { maxTouchPoints: 5 }))).toBe('ios-browser');
+    expect(installPlatform(env(UA.iphoneInstagram, { maxTouchPoints: 5 }))).toBe('ios-inapp');
+    expect(installPlatform(env(UA.iphoneFacebook, { maxTouchPoints: 5 }))).toBe('ios-inapp');
   });
   it('falls back to browser-menu steps elsewhere', () => {
     expect(installPlatform(env(UA.firefox))).toBe('manual');
