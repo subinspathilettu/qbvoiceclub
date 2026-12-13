@@ -1,6 +1,6 @@
 import { Mp3Encoder } from '@breezystack/lamejs';
 import { describe, expect, it } from 'vitest';
-import { downmix, encodeMp3, floatToInt16, MP3 } from './mp3';
+import { concatSamples, downmix, encodeMp3, floatToInt16, MP3 } from './mp3';
 
 describe('floatToInt16', () => {
   it('scales and clamps', () => {
@@ -30,5 +30,11 @@ describe('encodeMp3', () => {
     // ~48 kbps → ~6 KB per second, allow encoder overhead.
     expect(bytes).toBeGreaterThan(seconds * 5_000);
     expect(bytes).toBeLessThan(seconds * 8_000);
+  });
+});
+
+describe('concatSamples', () => {
+  it('joins parts in order', () => {
+    expect(Array.from(concatSamples([Float32Array.from([1, 2]), new Float32Array(0), Float32Array.from([3])]))).toEqual([1, 2, 3]);
   });
 });

@@ -20,14 +20,15 @@ const NAME: Record<RecorderStatus, string> = {
 
 /**
  * Icon-only mic toggle for the left-center slot of the timer dial (mirrors the color card button).
- * Grey mic = off, red mic = on (pulsing dot while recording), crossed mic = no microphone access.
+ * Grey struck-through mic = off, red mic = on (pulsing dot while recording), faded struck mic = no
+ * microphone access.
  * The REC tag beside the status badge gives the text cue while recording.
  */
 export function RecordButton({ status, mic, disabled, onClick, className = '' }: RecordButtonProps) {
   const blocked = mic === 'denied' || mic === 'unsupported';
   const on = status !== 'off';
-  const icon = blocked ? 'micOff' : on ? 'mic' : 'micOutline';
-  const color = blocked ? 'text-on-surface-variant/70' : on ? 'text-signal-red' : 'text-on-surface-variant';
+  const icon = blocked || !on ? 'micOff' : 'mic';
+  const color = blocked ? 'text-on-surface-variant/50' : on ? 'text-signal-red' : 'text-on-surface-variant';
   return (
     <button
       type="button"

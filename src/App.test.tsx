@@ -157,13 +157,14 @@ describe('App', () => {
     const apply = vi.fn();
     render(<App />);
     act(() => setUpdateReady(apply));
-    expect(screen.getByText('New version available')).toBeInTheDocument();
+    const alert = () => screen.queryByRole('alertdialog', { name: 'New Version Available' });
+    expect(alert()).toBeInTheDocument();
 
     fireEvent.click(btn(/start/i));
-    expect(screen.queryByText('New version available')).not.toBeInTheDocument();
+    expect(alert()).not.toBeInTheDocument();
     tick(1_000);
     fireEvent.click(btn(/stop/i));
-    expect(screen.queryByText('New version available')).not.toBeInTheDocument();
+    expect(alert()).not.toBeInTheDocument();
     fireEvent.click(btn(/reset/i));
 
     fireEvent.click(btn('Reload'));
@@ -211,6 +212,7 @@ describe('App', () => {
     type Call = 'start' | 'pause' | 'resume' | 'stop';
     let calls: Call[];
     let getUserMedia: ReturnType<typeof vi.fn>;
+    let trackStops: number;
 
     class FakeRecorder {
       static isTypeSupported = (m: string) => m === 'audio/webm;codecs=opus';
@@ -240,7 +242,8 @@ describe('App', () => {
 
     beforeEach(() => {
       calls = [];
-      getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] });
+      trackStops = 0;
+      getUserMedia = vi.fn().mockImplementation(() => Promise.resolve({ getTracks: () => [{ stop: () => (trackStops += 1) }] }));
       Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
       Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia }, configurable: true });
       vi.stubGlobal('MediaRecorder', FakeRecorder);
@@ -260,7 +263,13 @@ describe('App', () => {
       expect(recordBtn()).toHaveAttribute('aria-pressed', 'true');
     }
 
-    it('starts off, follows Start/Stop/Resume and attaches the clip on Save', async () => {
+    const tap = async (name: RegExp) => {
+      await act(async () => {
+        fireEvent.click(btn(name));
+      });
+    };
+
+    it('opens the mic only while the timer runs and joins the parts on Save', async () => {
       await act(async () => {
         render(<App />);
       });
@@ -270,37 +279,52 @@ describe('App', () => {
       expect(recordBtn()).toHaveAccessibleName('Record audio');
       expect(audioLabel()).toHaveTextContent('Audio off');
       await arm();
+      // Arming only asks for permission; the mic is closed again straight away.
       expect(getUserMedia).toHaveBeenCalledTimes(1);
+      expect(trackStops).toBe(1);
       expect(recordBtn()).toHaveAccessibleName('Record audio, on');
       expect(audioLabel()).toHaveTextContent('Audio ready');
 
-      fireEvent.click(btn(/start/i));
+      await tap(/start/i);
+      expect(getUserMedia).toHaveBeenCalledTimes(2);
       expect(recordBtn()).toBeDisabled();
       expect(audioLabel()).toHaveTextContent('Recording');
       tick(2_000);
       fireEvent.click(btn(/stop/i));
+      expect(trackStops).toBe(2);
       expect(audioLabel()).toHaveTextContent('Rec paused');
-      fireEvent.click(btn(/resume/i));
+      await tap(/resume/i);
+      expect(getUserMedia).toHaveBeenCalledTimes(3);
       tick(1_000);
       fireEvent.click(btn(/stop/i));
+      expect(trackStops).toBe(3);
 
-      await act(async () => {
-        fireEvent.click(btn(/save to recorded times/i));
-      });
-      expect(calls).toEqual(['start', 'pause', 'resume', 'pause', 'stop']);
+      await tap(/save to recorded times/i);
+      // One recorder per part: Start…Stop, Resume…Stop.
+      expect(calls).toEqual(['start', 'stop', 'start', 'stop']);
       expect(screen.getByText(/saved 00:03 with recording/i)).toBeInTheDocument();
       // Stays armed for the next speaker.
       expect(recordBtn()).toHaveAttribute('aria-pressed', 'true');
     });
 
+    it('lets go of a mic that opens after Stop', async () => {
+      render(<App />);
+      await arm();
+      fireEvent.click(btn(/start/i)); // mic still opening…
+      fireEvent.click(btn(/stop/i));
+      await act(async () => {});
+      expect(calls).toEqual([]);
+      expect(trackStops).toBe(2);
+    });
+
     it('discards the recording on Reset', async () => {
       render(<App />);
       await arm();
-      fireEvent.click(btn(/start/i));
+      await tap(/start/i);
       tick(2_000);
       fireEvent.click(btn(/stop/i));
       fireEvent.click(btn(/reset/i));
-      expect(calls).toEqual(['start', 'pause', 'stop']);
+      expect(calls).toEqual(['start', 'stop']);
       tick(1_000);
       await act(async () => {
         fireEvent.click(btn(/start/i));

@@ -1,4 +1,4 @@
-import { MP3 } from '../domain/mp3';
+import { concatSamples, MP3 } from '../domain/mp3';
 import { getClip, putClip } from '../storage/audioStore';
 import { decodeToMono } from './decodeAudio';
 
@@ -33,6 +33,7 @@ export function ensureMp3(id: string): Promise<Blob | null> {
       const clip = await getClip(id);
       if (!clip) return null;
       if (clip.mp3) return clip.mp3;
+      if (clip.blob.type === 'audio/mpeg') return clip.blob; // joined parts are MP3 already
       if (typeof Worker === 'undefined' || typeof OfflineAudioContext === 'undefined') return null;
       const mp3 = await encodeInWorker(await decodeToMono(clip.blob, MP3.sampleRate));
       // The result may have been deleted while converting; only cache if it still exists.
@@ -46,4 +47,19 @@ export function ensureMp3(id: string): Promise<Blob | null> {
   })();
   inFlight.set(id, job);
   return job;
+}
+
+/**
+ * Join the parts of one speech (each Stop closes the mic) into a single MP3. Where the browser
+ * can't decode or encode, the parts are glued byte-wise, which most players play only in part.
+ */
+export async function joinParts(parts: Blob[]): Promise<Blob> {
+  try {
+    if (typeof Worker === 'undefined' || typeof OfflineAudioContext === 'undefined') throw new Error('unsupported');
+    const decoded: Float32Array[] = [];
+    for (const part of parts) decoded.push(await decodeToMono(part, MP3.sampleRate));
+    return await encodeInWorker(concatSamples(decoded));
+  } catch {
+    return new Blob(parts, { type: parts[0].type });
+  }
 }

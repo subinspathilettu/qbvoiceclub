@@ -30,6 +30,17 @@ export function downmix(channels: Float32Array[]): Float32Array {
   return out;
 }
 
+/** Join decoded parts end to end. */
+export function concatSamples(parts: Float32Array[]): Float32Array {
+  const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
 export function encodeMp3(samples: Float32Array, encoder: Mp3EncoderLike): Uint8Array[] {
   const pcm = floatToInt16(samples);
   const parts: Uint8Array[] = [];
