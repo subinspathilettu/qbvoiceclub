@@ -3,7 +3,7 @@ import { VOICE } from '../config/voice';
 import { pickMimeType, type MicPermission, type RecorderStatus } from '../domain/recording';
 import { detectPitch, emptyProfile, rms, type VoiceProfile } from '../domain/voice';
 import { readJson, STORAGE_KEYS, writeJson } from '../storage/localStore';
-import { getAudioContext } from './alerts';
+import { getAudioContext, setAudioSession, suspendAudio } from './alerts';
 import type { FinishedRecording } from './ResultsContext';
 import { useTimer } from './TimerContext';
 
@@ -18,6 +18,12 @@ type RecorderApi = {
   liveProfile: VoiceProfile;
   /** Arm (asks for the mic) or disarm (releases it). Call from a tap. */
   toggle: () => void;
+  /**
+   * Before playing a saved recording: release an armed but idle mic and switch to playback.
+   * On iPhone an open mic keeps the audio session in record mode, and the first play is silent.
+   * Does nothing while a speech is being recorded.
+   */
+  prepareForPlayback: () => void;
   /** Stop and hand back the recording (null if none). Leaves the recorder armed for the next speech. */
   finish: (durationMs: number) => Promise<FinishedRecording | null>;
 };
@@ -149,6 +155,7 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
       return;
     }
     // Unlock audio inside the tap (mobile autoplay rules) before the async permission prompt.
+    setAudioSession('auto');
     const ctx = getAudioContext();
     setRecStatus('arming');
     setMessage(null);
@@ -219,6 +226,16 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
     }
   }, [status, recStatus, discard, startSampling, stopSampling]);
 
+  const prepareForPlayback = useCallback(() => {
+    if (recStatus === 'recording' || recStatus === 'paused') return;
+    if (recStatus !== 'off') {
+      releaseMic();
+      setRecStatus('off');
+    }
+    suspendAudio();
+    setAudioSession('playback');
+  }, [recStatus, releaseMic]);
+
   const finish = useCallback(
     (durationMs: number) => {
       const rec = recorderRef.current;
@@ -245,8 +262,8 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
   );
 
   const api = useMemo(
-    () => ({ status: recStatus, mic, message, liveProfile, toggle, finish }),
-    [recStatus, mic, message, liveProfile, toggle, finish],
+    () => ({ status: recStatus, mic, message, liveProfile, toggle, prepareForPlayback, finish }),
+    [recStatus, mic, message, liveProfile, toggle, prepareForPlayback, finish],
   );
 
   return <RecorderContext.Provider value={api}>{children}</RecorderContext.Provider>;

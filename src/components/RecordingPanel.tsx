@@ -4,6 +4,7 @@ import { audioFileName } from '../domain/recording';
 import type { VoiceProfile } from '../domain/voice';
 import type { TranscriptState } from '../domain/transcribe';
 import { ensureMp3 } from '../hooks/mp3';
+import { useRecorder } from '../hooks/RecorderContext';
 import { savedTranscript, transcribe, transcriptionSupported } from '../hooks/transcribe';
 import { getClip } from '../storage/audioStore';
 import { Icon } from './Icon';
@@ -38,8 +39,16 @@ export function RecordingPanel({ result }: RecordingPanelProps) {
   const [ratio, setRatio] = useState(0);
   const [transcript, setTranscript] = useState<TranscriptState>({ status: 'idle' });
   const [copied, setCopied] = useState(false);
+  const [playUrl, setPlayUrl] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const durationSec = result.audio.durationMs / 1000;
+  const { prepareForPlayback } = useRecorder();
+
+  // Opening the panel is a tap: get the device out of recording mode before Play is pressed.
+  useEffect(() => {
+    prepareForPlayback();
+    // Once per opened panel; later recorder changes must not re-run it.
+  }, []);
 
   useEffect(() => {
     const urls: string[] = [];
@@ -52,6 +61,7 @@ export function RecordingPanel({ result }: RecordingPanelProps) {
       urls.push(url);
       const original = new File([clip.blob], audioFileName(result, type), { type });
       setLoaded({ url, profile: clip.profile, original });
+      setPlayUrl(url);
 
       void savedTranscript(result.id).then((text) => {
         if (!cancelled && text !== null) setTranscript({ status: 'done', text });
@@ -62,6 +72,9 @@ export function RecordingPanel({ result }: RecordingPanelProps) {
         const file = mp3 ? new File([mp3], audioFileName(result, 'audio/mpeg'), { type: 'audio/mpeg' }) : original;
         const fileUrl = mp3 ? URL.createObjectURL(file) : url;
         if (mp3) urls.push(fileUrl);
+        // Play the MP3 (clean duration, plays first time on iPhone) unless playback already began.
+        const el = audioRef.current;
+        if (mp3 && (!el || (el.paused && el.currentTime === 0))) setPlayUrl(fileUrl);
         setExp({ status: 'ready', file, url: fileUrl, isMp3: Boolean(mp3) });
       });
     });
@@ -127,7 +140,7 @@ export function RecordingPanel({ result }: RecordingPanelProps) {
       <VoiceGraph profile={loaded.profile} label="Voice graph: loudness bars with a pitch line" playheadRatio={ratio} onSeek={seek} />
       <audio
         ref={audioRef}
-        src={loaded.url}
+        src={playUrl ?? loaded.url}
         controls
         preload="metadata"
         onTimeUpdate={(e) => setRatio(Math.min(e.currentTarget.currentTime / durationSec, 1))}

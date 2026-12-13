@@ -17,6 +17,24 @@ export function unlockAudio(): void {
   }
 }
 
+type AudioSessionType = 'auto' | 'playback' | 'play-and-record';
+
+/** iOS 17+ Safari: tell the system what kind of audio the page is doing (no-op elsewhere). */
+export function setAudioSession(type: AudioSessionType): void {
+  const session = (navigator as Navigator & { audioSession?: { type: AudioSessionType } }).audioSession;
+  if (!session) return;
+  try {
+    session.type = type;
+  } catch {
+    /* unsupported */
+  }
+}
+
+/** Pause the shared AudioContext (Start resumes it via unlockAudio). */
+export function suspendAudio(): void {
+  if (audioCtx?.state === 'running') void audioCtx.suspend().catch(() => undefined);
+}
+
 /** The shared AudioContext once unlocked by a user gesture, or null. */
 export function getAudioContext(): AudioContext | null {
   unlockAudio();
