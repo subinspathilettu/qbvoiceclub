@@ -1,5 +1,6 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { BottomNav } from './components/BottomNav';
+import { InstallPrompt } from './components/InstallPrompt';
 import { UpdateNotice } from './components/UpdateNotice';
 import { RecorderProvider } from './hooks/RecorderContext';
 import { ResultsProvider } from './hooks/ResultsContext';
@@ -22,6 +23,7 @@ export function App() {
               </Routes>
             </div>
             <BottomNav />
+            <InstallPrompt />
           </HashRouter>
         </RecorderProvider>
       </TimerProvider>

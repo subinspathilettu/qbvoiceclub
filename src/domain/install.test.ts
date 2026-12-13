@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { installPlatform, isIos } from './install';
+import { installPlatform, isIos, shouldShowInstallPrompt } from './install';
 
 const UA = {
   androidChrome: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',
@@ -48,5 +48,21 @@ describe('installPlatform', () => {
   it('falls back to browser-menu steps elsewhere', () => {
     expect(installPlatform(env(UA.firefox))).toBe('manual');
     expect(installPlatform(env(UA.androidChrome))).toBe('manual');
+  });
+});
+
+describe('shouldShowInstallPrompt', () => {
+  const base = { platform: 'ios-safari' as const, touch: true };
+
+  it('shows in an installable browser', () => {
+    expect(shouldShowInstallPrompt(base)).toBe(true);
+    expect(shouldShowInstallPrompt({ platform: 'prompt', touch: false })).toBe(true);
+    expect(shouldShowInstallPrompt({ ...base, platform: 'ios-inapp' })).toBe(true);
+    expect(shouldShowInstallPrompt({ ...base, platform: 'manual' })).toBe(true);
+  });
+
+  it('never shows in the installed app or a desktop browser without a prompt', () => {
+    expect(shouldShowInstallPrompt({ ...base, platform: 'installed' })).toBe(false);
+    expect(shouldShowInstallPrompt({ platform: 'manual', touch: false })).toBe(false);
   });
 });

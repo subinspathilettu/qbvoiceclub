@@ -33,3 +33,15 @@ export function installPlatform({ userAgent, maxTouchPoints, standalone, hasProm
   }
   return 'manual';
 }
+
+type PromptEnv = { platform: InstallPlatform; touch: boolean };
+
+/**
+ * Whether to pop up the "Add to home screen" invitation on launch: only in a browser that can
+ * install (native prompt, any iPhone/iPad browser, or a touch device's browser menu), never in an
+ * installed app or on a desktop browser without a prompt.
+ */
+export function shouldShowInstallPrompt({ platform, touch }: PromptEnv): boolean {
+  if (platform === 'installed') return false;
+  return platform !== 'manual' || touch;
+}

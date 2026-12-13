@@ -183,6 +183,10 @@ describe('App', () => {
       window.dispatchEvent(e);
     });
     expect(e.defaultPrevented).toBe(true);
+    // The launch popup offers it too; skip it and use Settings instead.
+    expect(screen.getByRole('dialog', { name: /home screen/i })).toBeInTheDocument();
+    fireEvent.click(btn('Not now'));
+    expect(screen.queryByRole('dialog', { name: /home screen/i })).not.toBeInTheDocument();
     fireEvent.click(btn('Settings'));
     await act(async () => {
       fireEvent.click(btn('Install app'));
@@ -200,7 +204,7 @@ describe('App', () => {
     expect(dialog).toHaveTextContent('© 2026 Voice Club. All rights reserved.');
 
     fireEvent.click(btn('Close settings'));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Settings' })).not.toBeInTheDocument();
   });
 
   describe('voice recording', () => {
