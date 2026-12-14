@@ -2,6 +2,8 @@
 
 A speech timer for Voice Club meetings: green / yellow / red signals for each speech type, recorded times, and optional on-device voice recording with a loudness/pitch graph, MP3 export and transcription. It installs to the home screen and works fully offline.
 
+**Live app:** https://qbvoiceclub.netlify.app/
+
 Behaviour is specified in [`SPEC.md`](SPEC.md); development guidelines are in [`CLAUDE.md`](CLAUDE.md).
 
 ## Tech stack
@@ -26,7 +28,7 @@ Behaviour is specified in [`SPEC.md`](SPEC.md); development guidelines are in [`
 
 **Testing:** [Vitest](https://vitest.dev) + [React Testing Library](https://testing-library.com/docs/react-testing-library/intro) (jsdom)
 
-**Hosting:** [Netlify](https://www.netlify.com), which builds and deploys from `main` (`netlify.toml`)
+**Hosting:** [Netlify](https://www.netlify.com), which builds and deploys from `main` (`netlify.toml`) to [qbvoiceclub.netlify.app](https://qbvoiceclub.netlify.app/)
 
 There is no backend, login or analytics. The app makes no network calls at runtime, and all data stays on the device.
 
